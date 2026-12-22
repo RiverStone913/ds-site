@@ -1,0 +1,341 @@
+/**
+ * 「데이터 과학」 웹 교과서 — 구글 설문지 만들기 (Google Apps Script)
+ *
+ * 이 파일은 저절로 만들어진다. 문항을 고치려면 사이트의 src/data/forms.js 를 고치고
+ * `node backend/build-forms.mjs` 를 실행한다.
+ *
+ * 쓰는 법 (설치 안내.md 의 "활동 기록 설문지"):
+ *  1. 풀이 기록 시트의 Apps Script 프로젝트에 "Forms" 라는 스크립트 파일을 더하고 이 내용을 붙여 넣는다.
+ *  2. 함수 고르는 칸에서 makeForms 를 골라 실행한다. 권한을 묻는 창에서 허용한다.
+ *     첫 시간 설문 1개와 활동 기록 설문지(src/data/forms.js 의 records 수만큼)가 내 드라이브에 생긴다.
+ *  3. 시간이 모자라 다 만들지 못하면 실행 기록에 "다시 실행"이라고 나온다. 한 번 더 실행하면 이어서 만든다.
+ *  4. 웹 앱을 새 버전으로 배포한다. 사이트의 수업 안내와 해당 소단원의 마지막 차시 끝에 설문지 단추가 나타난다.
+ *
+ * 이미 만든 설문지는 다시 만들지 않는다. 하나를 새로 만들려면 교사용 쪽 "설문지 연결"에서 그 연결을 지우고 다시 실행한다.
+ *
+ * 그 밖의 함수
+ *  - syncForms   : 이미 만든 설문지의 문항을 이 파일의 문항으로 바꿔 넣는다(주소는 그대로). 응답을 받기 전에만 쓴다.
+ *  - makeSummary : 학기 말에 모든 활동 기록을 학생별로 모은 "학생별 모음" 시트를 만든다.
+ *  - listForms   : 설문지의 응답 주소와 편집 주소를 실행 기록에 적는다.
+ * 학교(SCHOOLS)는 Code.gs 의 것을 쓴다.
+ */
+
+const FORM_DEFS = [
+  {
+    "id": "survey",
+    "title": "[데이터 과학] 첫 시간 설문: 나를 소개해요",
+    "desc": "한 학기 수업을 준비하는 데 쓰는 설문이에요. 점수와 관계없어요. 답은 선생님만 봐요.",
+    "items": [
+      {
+        "t": "t",
+        "q": "이름"
+      },
+      {
+        "t": "t",
+        "q": "진로 희망 분야",
+        "help": "아직 정하지 못했다면 \"미정\"이라고 적어요."
+      },
+      {
+        "t": "c",
+        "q": "파이썬으로 프로그램을 만들어 본 경험",
+        "opts": [
+          "없음",
+          "조금 (수업이나 책을 따라 해 봄)",
+          "많음 (혼자서 무언가 만들어 봄)"
+        ]
+      },
+      {
+        "t": "c",
+        "q": "코랩이나 판다스(pandas)를 써 본 경험",
+        "opts": [
+          "없음",
+          "코랩만 써 봄",
+          "판다스로 표 데이터를 다뤄 봄"
+        ]
+      },
+      {
+        "t": "c",
+        "q": "스프레드시트(엑셀, 구글 시트)를 다루는 정도",
+        "opts": [
+          "거의 안 써 봄",
+          "값 넣고 합계 정도",
+          "함수와 그래프를 쓸 수 있음"
+        ]
+      },
+      {
+        "t": "s",
+        "q": "데이터를 다루는 일에 대한 자신감",
+        "low": "아직 잘 모르겠다",
+        "high": "자신 있다"
+      },
+      {
+        "t": "k",
+        "q": "이 과목에서 가장 궁금한 단원 (여러 개 골라도 돼요)",
+        "opts": [
+          "데이터 과학의 이해",
+          "데이터 수집과 전처리",
+          "탐색적 데이터 분석과 시각화",
+          "회귀 분석",
+          "군집 분석",
+          "연관 분석",
+          "데이터 과학 프로젝트"
+        ]
+      },
+      {
+        "t": "p",
+        "q": "데이터로 알아보고 싶은 궁금한 것",
+        "help": "거창하지 않아도 돼요. 예: 우리 학교 급식에서 잔반이 많은 메뉴, 우리 동네 미세먼지가 높은 날"
+      },
+      {
+        "t": "p",
+        "q": "선생님께 하고 싶은 말",
+        "help": "수업에서 배려가 필요한 점이 있으면 여기에 적어도 좋아요.",
+        "req": false
+      }
+    ]
+  }
+];
+
+// 문항이 바뀌면 이 값이 달라진다. syncForms 가 "이번 판으로 이미 바꾼 설문지"를 가려내는 데 쓴다.
+const FORMS_VERSION = 'babf42d040';
+
+const FORMS_SHEET_NAME = '데이터 과학 설문 응답';
+
+/** 아직 만들지 않은 설문지를 만든다. 여러 번 실행해도 된다. */
+function makeForms() {
+  const props = PropertiesService.getScriptProperties();
+  const started = Date.now();
+  let made = 0;
+  let left = 0;
+  FORM_DEFS.forEach(function (def) {
+    if (props.getProperty('form_' + def.id)) return;
+    if (Date.now() - started > 4 * 60 * 1000) { left += 1; return; } // 실행 시간 한도(6분) 전에 멈춘다
+    const info = makeForm_(def, props);
+    props.setProperty('form_' + def.id, JSON.stringify(info));
+    props.setProperty('synced_' + def.id, FORMS_VERSION);
+    made += 1;
+    Logger.log('만듦: ' + def.title);
+  });
+  if (left > 0) Logger.log('★ 시간이 모자라 ' + left + '개가 남았어요. makeForms 를 다시 실행하세요.');
+  else Logger.log('끝. 이번에 ' + made + '개를 만들었어요. 웹 앱을 새 버전으로 배포하면 사이트에 단추가 나타나요.');
+  listForms();
+}
+
+/** 만든 설문지의 주소를 실행 기록에 적는다. */
+function listForms() {
+  const props = PropertiesService.getScriptProperties();
+  FORM_DEFS.forEach(function (def) {
+    const raw = props.getProperty('form_' + def.id);
+    if (!raw) { Logger.log(def.id + '  (아직 없음)  ' + def.title); return; }
+    const f = JSON.parse(raw);
+    Logger.log(def.id + '  ' + def.title + '\n   응답: ' + f.url + '\n   편집: ' + (f.edit || '-'));
+  });
+  const sheetId = props.getProperty('forms_sheet');
+  if (sheetId) Logger.log('응답 시트: https://docs.google.com/spreadsheets/d/' + sheetId + '/edit');
+}
+
+const SID_HELP = '예: 20101';
+
+function sidHelp_(sid) {
+  sid.setHelpText(SID_HELP);
+  try {
+    sid.setValidation(FormApp.createTextValidation().setHelpText('학번을 숫자로 적어요. ' + SID_HELP).requireTextMatchesPattern('^[0-9]{5}$').build());
+  } catch (err) { /* 검사를 걸지 못해도 설문지는 쓸 수 있다 */ }
+}
+
+function addItems_(form, def) {
+  def.items.forEach(function (it) {
+    const req = it.req !== false;
+    let item;
+    if (it.t === 'p') item = form.addParagraphTextItem();
+    else if (it.t === 't') item = form.addTextItem();
+    else if (it.t === 'c') item = form.addMultipleChoiceItem().setChoiceValues(it.opts);
+    else if (it.t === 'k') item = form.addCheckboxItem().setChoiceValues(it.opts);
+    else if (it.t === 's') item = form.addScaleItem().setBounds(1, 5).setLabels(it.low || '', it.high || '');
+    else return;
+    item.setTitle(it.q).setRequired(req);
+    if (it.help) item.setHelpText(it.help);
+  });
+}
+
+/**
+ * 이미 만든 설문지의 문항을 이 파일의 문항으로 바꿔 넣는다. 설문지 주소와 사이트 연결은 그대로다.
+ * "학교"와 "학번" 문항은 남기고(학번의 도움말만 고친다) 나머지 문항을 지운 뒤 새로 넣는다.
+ * ★ 학생 응답을 받기 시작한 뒤에는 실행하지 않는다. 지운 문항에 달린 응답은 설문지에서 사라진다.
+ *    그래서 응답이 하나라도 있는 설문지는 건너뛴다(시험 삼아 넣은 응답은 설문지의 "응답" 탭에서 먼저 지운다).
+ */
+function syncForms() {
+  const props = PropertiesService.getScriptProperties();
+  const started = Date.now();
+  let done = 0;
+  let left = 0;
+  let skipped = 0;
+  FORM_DEFS.forEach(function (def) {
+    const raw = props.getProperty('form_' + def.id);
+    if (!raw) { Logger.log(def.id + ': 아직 만들지 않았어요. makeForms 를 실행하세요.'); return; }
+    if (props.getProperty('synced_' + def.id) === FORMS_VERSION) return; // 이번 판으로 이미 바꿨다
+    if (Date.now() - started > 4 * 60 * 1000) { left += 1; return; }
+    const f = JSON.parse(raw);
+    if (!f.edit) { Logger.log(def.id + ': 직접 넣은 주소라서 건너뜀'); skipped += 1; return; }
+    const form = FormApp.openByUrl(f.edit);
+    if (form.getResponses().length > 0) { Logger.log('★ ' + def.id + ': 응답이 있어서 건너뜀. 응답을 지운 뒤 다시 실행하거나 설문지에서 직접 고치세요.'); skipped += 1; return; }
+    const items = form.getItems();
+    const keep = items.length >= 1 && items[0].getTitle() === '학번' ? 1
+      : (items.length >= 2 && items[0].getTitle() === '학교' && items[1].getTitle() === '학번' ? 2 : 0);
+    if (!keep) {
+      Logger.log('★ ' + def.id + ': 맨 앞 문항이 "학번"(또는 "학교", "학번")이 아니라서 건너뜀(직접 고친 설문지로 보여요).');
+      skipped += 1;
+      return;
+    }
+    form.setTitle(def.title);
+    form.setDescription(def.desc);
+    sidHelp_(items[keep - 1].asTextItem());
+    for (let i = items.length - 1; i >= keep; i -= 1) form.deleteItem(items[i]);
+    addItems_(form, def);
+    props.setProperty('synced_' + def.id, FORMS_VERSION);
+    done += 1;
+    Logger.log('바꿈: ' + def.title);
+  });
+  if (left > 0) Logger.log('★ 시간이 모자라 ' + left + '개가 남았어요. syncForms 를 다시 실행하세요.');
+  else Logger.log('끝. 이번에 ' + done + '개를 바꿨고 ' + skipped + '개를 건너뛰었어요. 주소가 그대로라서 다시 배포하지 않아도 돼요.');
+}
+
+/**
+ * 학기 말에: 모든 활동 기록 응답을 학생별로 모은 시트 "학생별 모음"을 응답 시트 파일 안에 만든다.
+ * 한 줄 = 학생 한 명이 한 문항에 쓴 답. 학교·학번으로 걸러 읽으면 한 학생의 한 학기 기록이 차례로 보인다.
+ * 여러 번 실행해도 된다(그때마다 새로 만든다). 응답을 고치지 않는다.
+ */
+function makeSummary() {
+  const props = PropertiesService.getScriptProperties();
+  const sheetId = props.getProperty('forms_sheet');
+  if (!sheetId) { Logger.log('응답 시트가 없어요.'); return; }
+  const ss = SpreadsheetApp.openById(sheetId);
+  const idOf = function (url) { const m = String(url || '').match(/\/forms\/d\/([^/]+)/); return m ? m[1] : ''; };
+  const byForm = {};
+  FORM_DEFS.forEach(function (def, order) {
+    const raw = props.getProperty('form_' + def.id);
+    if (!raw) return;
+    const id = idOf(JSON.parse(raw).edit);
+    if (id) byForm[id] = { name: def.id === 'survey' ? '첫 시간 설문' : (def.name || def.id), order: order };
+  });
+  const rows = [];
+  ss.getSheets().forEach(function (sh) {
+    const info = byForm[idOf(sh.getFormUrl())];
+    if (!info || sh.getLastRow() < 2) return;
+    const values = sh.getDataRange().getDisplayValues();
+    const stamps = sh.getRange(1, 1, sh.getLastRow(), 1).getValues();   // 응답한 시각(날짜 값)
+    const head = values[0];
+    const cSchool = head.indexOf('학교');
+    const cSid = head.indexOf('학번');
+    if (cSid < 0) return;
+    for (let r = 1; r < values.length; r += 1) {
+      for (let c = 1; c < head.length; c += 1) {
+        if (c === cSchool || c === cSid || !head[c]) continue;
+        const answer = values[r][c];
+        if (answer === '') continue;
+        const school = cSchool >= 0 && values[r][cSchool] ? values[r][cSchool] : schoolOf_(stamps[r][0]);
+        rows.push([school, values[r][cSid], info.order, info.name, head[c], answer, values[r][0]]);
+      }
+    }
+  });
+  rows.sort(function (a, b) { return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : a[2] - b[2]; });
+  const NAME = '학생별 모음';
+  let out = ss.getSheetByName(NAME);
+  if (out) out.clear(); else out = ss.insertSheet(NAME, 0);
+  const head = ['학교', '학번', '회차', '문항', '답', '쓴 시각'];
+  out.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold');
+  out.setFrozenRows(1);
+  if (rows.length) {
+    out.getRange(2, 1, rows.length, head.length).setValues(rows.map(function (r) { return [r[0], r[1], r[3], r[4], r[5], r[6]]; }));
+    out.getRange(2, 5, rows.length, 1).setWrap(true);
+  }
+  out.setColumnWidth(4, 320);
+  out.setColumnWidth(5, 520);
+  const oldFilter = out.getFilter();
+  if (oldFilter) oldFilter.remove();
+  out.getRange(1, 1, Math.max(rows.length, 1) + 1, head.length).createFilter();
+  Logger.log('"' + NAME + '" 시트에 ' + rows.length + '줄을 모았어요: https://docs.google.com/spreadsheets/d/' + sheetId + '/edit');
+}
+
+/** 응답한 날짜로 "와우고 2027-1" 같은 학교(+학기) 값을 만든다. 사이트의 src/data/config.js termOf() 와 같은 규칙. */
+function schoolOf_(when) {
+  const d = when instanceof Date ? when : new Date(when);
+  const name = String(SCHOOLS[0]).replace(/\s*\d{4}-[12]$/, '');
+  if (isNaN(d.getTime())) return name;
+  const m = d.getMonth() + 1;
+  let year = d.getFullYear();
+  let sem = 1;
+  if (m >= 8) sem = 2;
+  else if (m === 1) { year -= 1; sem = 2; }
+  if (year < 2027) { year = 2027; sem = 1; }
+  return name + ' ' + year + '-' + sem;
+}
+
+/**
+ * 이미 만든 설문지에서 "학교" 문항을 지운다(학생에게 보이지 않게). 한 번만 실행하면 된다.
+ * 그 문항에 달린 응답 값은 설문지에서 사라진다(응답 시트에 이미 적힌 값은 남는다). 학번 미리 채우기는 그대로다.
+ */
+function removeSchoolItem() {
+  const props = PropertiesService.getScriptProperties();
+  FORM_DEFS.forEach(function (def) {
+    const raw = props.getProperty('form_' + def.id);
+    if (!raw) return;
+    const f = JSON.parse(raw);
+    if (!f.edit) { Logger.log(def.id + ': 직접 넣은 주소라서 건너뜀. 설문지에서 직접 지우세요.'); return; }
+    const form = FormApp.openByUrl(f.edit);
+    let n = 0;
+    form.getItems().forEach(function (it) { if (it.getTitle() === '학교') { form.deleteItem(it); n += 1; } });
+    f.school = '';
+    props.setProperty('form_' + def.id, JSON.stringify(f));
+    Logger.log(def.title + ': "학교" 문항 ' + n + '개를 지웠어요.');
+  });
+  Logger.log('끝. 주소가 그대로라서 다시 배포하지 않아도 돼요.');
+}
+
+function makeForm_(def, props) {
+  const form = FormApp.create(def.title);
+  form.setDescription(def.desc);
+  // 학교 계정에서는 "같은 기관 사용자만"과 "이메일 수집"이 기본으로 켜질 수 있다. 세 학교 학생이 학번만으로 쓰도록 끈다.
+  try { form.setRequireLogin(false); } catch (err) { /* 개인 계정에는 이 설정이 없다 */ }
+  try { form.setCollectEmail(false); } catch (err) { /* 무시 */ }
+  try { form.setAllowResponseEdits(true); } catch (err) { /* 무시 */ }
+  try { form.setShowLinkToRespondAgain(false); } catch (err) { /* 무시 */ }
+  try { form.setConfirmationMessage('기록했어요. 고칠 것이 있으면 아래 "응답 수정"으로 고칠 수 있어요.'); } catch (err) { /* 무시 */ }
+
+  // "학교" 문항은 넣지 않는다(2026-12-12). 학기는 응답한 날짜로 알 수 있다(makeSummary 가 날짜로 "학교" 값을 만든다).
+  const sid = form.addTextItem().setTitle('학번').setRequired(true);
+  sidHelp_(sid);
+  addItems_(form, def);
+
+  // 학번을 미리 채우는 주소에서 문항의 entry 이름을 알아낸다.
+  let base = form.getPublishedUrl();
+  let schoolEntry = '';
+  let sidEntry = '';
+  try {
+    const pre = form.createResponse()
+      .withItemResponse(sid.createResponse('00000'))
+      .toPrefilledUrl();
+    const parts = pre.split('?');
+    base = parts[0];
+    (parts[1] || '').split('&').forEach(function (kv) {
+      const i = kv.indexOf('=');
+      if (i < 0) return;
+      const k = kv.slice(0, i);
+      const v = decodeURIComponent(kv.slice(i + 1).replace(/\+/g, ' '));
+      if (k.indexOf('entry.') !== 0) return;
+      if (v === '00000') sidEntry = k;
+    });
+  } catch (err) { Logger.log('미리 채우기 주소를 만들지 못했어요(' + def.id + '): ' + err); }
+
+  // 응답을 한 파일의 시트로 모은다(설문지마다 탭 하나).
+  try {
+    let sheetId = props.getProperty('forms_sheet');
+    if (!sheetId) {
+      sheetId = SpreadsheetApp.create(FORMS_SHEET_NAME).getId();
+      props.setProperty('forms_sheet', sheetId);
+    }
+    form.setDestination(FormApp.DestinationType.SPREADSHEET, sheetId);
+  } catch (err) { Logger.log('응답 시트에 잇지 못했어요(' + def.id + '). 응답은 설문지 안에 그대로 쌓여요: ' + err); }
+
+  return { url: base, school: schoolEntry, sid: sidEntry, edit: form.getEditUrl(), title: def.title };
+}

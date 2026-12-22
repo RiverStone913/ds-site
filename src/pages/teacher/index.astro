@@ -1,0 +1,44 @@
+---
+import Base from '../../layouts/Base.astro';
+import Callout from '../../components/Callout.astro';
+import { days } from '../../data/course.js';
+import { noteDays } from '../../data/teacherNotes.js';
+import { u, pad } from '../../lib/url.js';
+import { current } from '../../data/versions.js';
+
+// 교사 안내가 있는 소단원만 (src/data/teacherNotes.js 에 적은 것)
+const withNotes = days.filter((d) => noteDays.includes(d.n));
+---
+<Base title="교사용" noindex={true} teacher={true} crumbs={[{ label: '교사용' }]}>
+  <span class="eyebrow">교사용 · 목차에 나오지 않는 쪽</span>
+  <h1>교사용 쪽 모음</h1>
+  <Callout type="teacher" title="이 쪽에 대하여">
+    <p>수업 목록에는 나오지 않고 검색 엔진 수집도 막아 두었지만, 주소를 아는 사람은 누구나 볼 수 있어요. 학생 풀이 기록은 열쇠를 넣어야만 보여요.</p>
+  </Callout>
+
+  <h2 id="monitor">풀이 모니터링</h2>
+  <p><a class="btn" style="display:inline-block;text-decoration:none" href={u('teacher/monitor/')}>모니터링 화면 열기</a> <a class="btn btn--ghost" style="display:inline-block;text-decoration:none" href={u('teacher/analysis/')}>학생별 분석</a></p>
+  <p>모니터링은 소단원 하나의 풀이를 실시간으로, <strong>학생별 분석</strong>은 학기 전체를 학생 한 명씩 성취기준별로 봐요("분석 갱신" 버튼으로 요약을 다시 만들어요).</p>
+
+  <h2 id="manage">수업 운영</h2>
+  <ul>
+    <li><a href={u('teacher/prep/')}><strong>학기 전 준비</strong></a> — 학생 계정과 코랩 확인, 클래스룸 게시물, 기록 서버와 학기 설정</li>
+    <li><a href={u('teacher/forms/')}>설문지 연결</a> — 첫 시간 설문과 활동 기록(구글 설문지)의 주소와 문항을 봐요.</li>
+    <li><a href={u('teacher/schedule/')}><strong>일정 고치기</strong></a> — 학사 일정에 맞춰 주마다 수업 시수를 넣으면 <a href={u('guide/schedule/')}>진도 계획</a>과 평가 시기가 다시 계산돼요. 소단원별 차시 수는 <code>src/data/course.js</code>에서 고쳐요.</li>
+    <li><a href={u('teacher/codes/')}><strong>예제 코드 공개</strong></a> — 수업 쪽의 예제 코드(한 줄씩 실행, 코랩 코드)를 하나씩 학생 화면에 전체를 보일지 뼈대(빈 곳과 주석)만 보일지 골라요.</li>
+    <li><a href={u('teacher/worksheet/')}><strong>학습지 만들기</strong></a> — 차시(또는 소단원 전체)의 수업 쪽을 인쇄용 학습지로 바꿔 PDF로 저장해요. 학생용과 교사용(정답·해설)이 있어요.</li>
+    <li><a href={u('teacher/versions/')}>버전 기록</a> — 지금 버전은 <strong>{current.v}</strong>({current.date})이에요. 사이트가 언제 어떻게 바뀌었는지 적어요.</li>
+  </ul>
+
+  <h2 id="notes">소단원별·차시별 교사 안내</h2>
+  <p>수업 전에 선생님이 할 일, 차시별 시간 배분과 운영 메모, 학생이 자주 막히는 곳을 적어 두었어요. 수업 쪽의 오른쪽 위 "교사용 기기" 단추를 누르면 그 차시의 안내로 바로 와요.</p>
+  {withNotes.length > 0 ? (
+    <ul>
+      {withNotes.map((d) => <li><a href={u(`teacher/${pad(d.n)}/`)}>{d.code} · {d.title}</a></li>)}
+    </ul>
+  ) : (
+    <p>아직 만든 교사 안내가 없어요.</p>
+  )}
+
+  <p><strong>PC 초기화 대비</strong>: 메모 칸과 활동지는 학생 기기에만 저장된다. 차시 쪽 끝에 <strong>기록을 모아 PDF로 저장</strong>하는 단추가 있고(<code>/print/memo/?day=N</code>), 학생은 그 PDF를 구글 클래스룸에 올린다. 수업을 마치기 5분 전에 저장할 시간을 준다.</p>
+</Base>
