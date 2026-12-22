@@ -18,7 +18,7 @@ import When from '../../components/When.astro';
         <tr><th>언제</th><td>한 주에 {course.perWeek}시간 · <a href={u('guide/schedule/')}>진도 계획 보기</a></td></tr>
         <tr><th>얼마나</th><td>한 학기, 모두 {TOTAL_HOURS}차시 ({WEEKS}주)</td></tr>
         <tr><th>무엇으로</th><td>컴퓨터실 PC와 구글 계정(클래스룸, 코랩, 스프레드시트)으로 직접 해 보며 배워요. 교과서는 {course.textbook}</td></tr>
-        <tr><th>평가</th><td>정기시험 {exam.pct}% (학기에 한 번) + 수행평가 60% (세 영역)</td></tr>
+        <tr><th>평가</th><td>정기시험 {exam.pct}% (학기에 한 번) + 수행평가 70% (세 영역)</td></tr>
       </tbody>
     </table>
   </div>
@@ -79,7 +79,7 @@ import When from '../../components/When.astro';
   <FormButton id="survey" label="첫 시간 설문 쓰기" />
 
   <h2 id="assess">평가</h2>
-  <p>평가 비율과 수행평가 영역은 학기 초에 안내해요.</p>
+  <p>정기시험 {exam.pct}%와 수행평가 70%예요. 수행평가는 데이터 준비와 분석 20%, 회귀 모델 구현과 분석 25%, 비지도학습 모델 구현과 분석 25%이고, 세 영역 모두 코랩 실습과 서술·논술이 함께 들어가요.</p>
   <div class="table-wrap">
     <table>
       <thead><tr><th>구분</th><th>평가 이름</th><th>유형</th><th>반영</th><th>시기</th></tr></thead>
