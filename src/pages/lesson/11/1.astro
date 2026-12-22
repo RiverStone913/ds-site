@@ -1,0 +1,122 @@
+---
+import Lesson from '../../../layouts/Lesson.astro';
+import Callout from '../../../components/Callout.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Short from '../../../components/Short.astro';
+import Classify from '../../../components/Classify.astro';
+import Order from '../../../components/Order.astro';
+import Fill from '../../../components/Fill.astro';
+import Blank from '../../../components/Blank.astro';
+import Memo from '../../../components/Memo.astro';
+import Activity from '../../../components/Activity.astro';
+import CodeBox from '../../../components/CodeBox.astro';
+
+const goals = [
+  '탐색적 데이터 분석의 뜻과 과정을 설명하고, 확증적 데이터 분석과 구별할 수 있다.',
+  '수치형 데이터를 히스토그램, 산점도, 선그래프, 상자 그림으로 시각화할 수 있다.',
+  '그래프에서 분포, 관계, 흐름, 튀는 값을 읽어 내고 새로운 질문을 만들 수 있다.',
+];
+
+const c0 = `!pip install koreanize-matplotlib -q
+import koreanize_matplotlib
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+df = pd.read_csv('https://riverstone913.github.io/ds-site/data/store.csv')
+dia = sns.load_dataset('diamonds')   # 다이아몬드 5만여 개의 무게, 품질, 색, 가격 등
+dia.head()`;
+
+const c1 = `# 히스토그램: 수치형 하나의 분포
+plt.hist(dia['carat'], bins=30)
+plt.xlabel('무게(캐럿)'); plt.ylabel('개수')
+plt.show()`;
+
+const c2 = `# 산점도: 수치형 두 개의 관계
+ice = df[df['상품'] == '아이스크림']
+plt.scatter(ice['기온'], ice['판매량'])
+plt.xlabel('기온(도)'); plt.ylabel('아이스크림 판매량')
+plt.show()`;
+
+const c3 = `# 선그래프: 시간에 따른 흐름
+day_total = df.groupby('날짜')['판매량'].sum()
+plt.figure(figsize=(12, 4))
+plt.plot(day_total.index, day_total.values, marker='o')
+plt.xticks(rotation=90); plt.ylabel('하루 전체 판매량')
+plt.show()`;
+
+const c4 = `# 상자 그림: 무리별 분포 견주기
+df.boxplot(column='판매량', by='분류')
+plt.ylim(0, 80)        # 480 때문에 상자가 납작해지지 않게 범위를 잘라 본다
+plt.show()`;
+---
+<Lesson day={11} period={1} goals={goals}>
+  <h2 id="open">생각 열기: 지도에 점을 찍은 의사</h2>
+  <p>1854년 런던에 콜레라가 퍼졌을 때 원인을 아무도 몰랐어요. 의사 존 스노는 사망자가 살던 집을 하나하나 찾아가 지도에 표시했어요. 점들은 브로드 거리의 한 <strong>공용 물 펌프</strong> 둘레에 몰려 있었어요. 펌프 손잡이를 떼어 내자 환자가 줄었어요.</p>
+  <Quiz q="존 스노가 한 일에서 가장 중요한 단계는?" options={['처음부터 "물이 원인이다"라고 정해 두고 증거를 모았다', '데이터를 지도 위에 그려 보면서, 미리 생각하지 못한 패턴(펌프 둘레에 몰림)을 발견했다', '사망자 수만 세었다']} answer={1}>
+    데이터를 여러 방식으로 그려 보고 들여다보다가 숨은 패턴을 찾았어요. 이처럼 가설을 정하기 전에 데이터를 이리저리 살피는 분석을 <strong>탐색적 데이터 분석</strong>이라고 해요.
+  </Quiz>
+
+  <h2 id="eda">탐색적 데이터 분석</h2>
+  <p><strong>탐색적 데이터 분석(EDA, Exploratory Data Analysis)</strong>은 수학자 존 튜키가 정리한 방법이에요. 데이터를 다양한 관점에서 관찰하고 이해해 데이터 속의 잠재적 가치를 찾아내는 모든 과정이에요. 한 번에 결론을 내리지 않고 <strong>질문 → 특성 파악 → 시각화 → 새 질문</strong>을 되풀이해요. 이때 통계 수치와 그래프를 함께 써요.</p>
+  <Order q="탐색적 데이터 분석의 큰 흐름을 차례대로 놓아 보세요." items={[
+    '문제 해결에 필요한 데이터를 모은다',
+    '데이터를 여러 관점으로 시각화하며 탐색한다',
+    '탐색 결과에서 일정한 패턴을 발견한다',
+    '발견한 패턴으로 문제 해결에 쓸 통찰(인사이트)을 얻는다',
+  ]}>
+    실제로는 패턴을 발견하다가 다시 시각화로 돌아가는 일이 많아요. 되풀이하며 이해를 깊게 하는 것이 탐색적 분석의 핵심이에요.
+  </Order>
+  <Classify q="탐색적 분석인지, 확증적 분석인지 나누어 보세요." bins={['탐색적 분석', '확증적 분석']} items={[
+    { text: '"CCTV를 설치하면 범죄가 줄어든다"는 가설을 세우고, 설치 전후 데이터로 맞는지 검증한다', answer: 1 },
+    { text: '매점 데이터의 여러 속성을 그래프로 그려 보며 재미있는 패턴이 있는지 찾는다', answer: 0 },
+    { text: '새 공부법을 쓴 반과 쓰지 않은 반의 점수 차이가 우연인지 통계로 확인한다', answer: 1 },
+    { text: '도서 대출 기록을 요일·학년·분류별로 나누어 그려 보며 궁금한 점을 만든다', answer: 0 },
+  ]}>
+    확증적 분석은 가설을 먼저 세우고 데이터로 검증해요. 탐색적 분석은 가설 없이 데이터를 살피며 가설거리를 찾아요. 보통 탐색적 분석으로 찾은 것을 확증적 분석으로 확인해요.
+  </Classify>
+
+  <h2 id="numeric">수치형 데이터의 시각화</h2>
+  <p>속성을 이해하는 가장 빠른 방법은 그려 보는 것이에요. 속성이 수치형인지 범주형인지에 따라 알맞은 그래프가 달라요. 오늘은 수치형이에요.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>그래프</th><th>보여 주는 것</th></tr></thead>
+      <tbody>
+        <tr><th>히스토그램</th><td>값을 구간으로 나눠 구간마다 개수를 막대로. 막대가 붙어 있다. 분포의 모양</td></tr>
+        <tr><th>산점도</th><td>두 수치형 속성을 x, y로 놓은 점. 두 속성의 관계</td></tr>
+        <tr><th>선그래프</th><td>시간 순서대로 놓은 값을 선으로 이음. 흐름과 경향</td></tr>
+        <tr><th>상자 그림</th><td>사분위수로 그린 상자. 중앙값, 퍼짐, 이상치</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <Activity title="네 가지 그래프 그려 보기" time="약 25분" kind="실습">
+    <CodeBox title="준비" code={c0} />
+    <CodeBox title="히스토그램" code={c1} />
+    <Quiz q="다이아몬드 무게 히스토그램의 모양을 바르게 읽은 것은?" options={['고르게 퍼져 있다', '가벼운 쪽(1캐럿 아래)에 많이 몰려 있고, 무거운 쪽으로 꼬리가 길게 늘어진다', '무거운 다이아몬드가 가장 많다']} answer={1}>
+    오른쪽으로 꼬리가 긴(비대칭) 분포예요. 그래서 평균(약 0.80)이 중앙값(0.70)보다 커요. 지난 시간에 배운 대푯값과 분포 모양의 관계를 그래프로 확인했어요.
+  </Quiz>
+    <CodeBox title="산점도" code={c2} />
+    <CodeBox title="선그래프" code={c3} />
+    <Short q="선그래프에서 하루 전체 판매량이 유난히 튀어 오른 날은 몇 월 며칠인가요? '9월 24일'처럼 적어요." answer="9월 24일|9/24|09-24|2027-09-24" hints={[
+      '가장 높이 솟은 점의 x축 날짜를 읽어요.',
+      '그날은 이온 음료 판매량에 480이 적혀 있던 날이에요.',
+    ]}>
+      <p slot="explain">9월 24일(약 708개)이에요. 선그래프로 시간의 흐름을 보니 이상치가 한눈에 드러났어요. 탐색하다 보면 전처리가 덜 된 곳을 다시 발견하기도 해요.</p>
+    </Short>
+    <CodeBox title="상자 그림" code={c4} />
+    <Memo id="d11p1-read" label="네 그래프에서 읽어 낸 것을 하나씩 적고, 새로 생긴 질문을 하나 적어요." rows={6} placeholder={`히스토그램:
+산점도:
+선그래프:
+상자 그림:
+새 질문: `} />
+  </Activity>
+  <Quiz q="'금요일마다 판매량이 늘어나는가?'를 확인하려면 어떤 그래프와 처리가 가장 알맞을까요?" options={['다이아몬드 무게의 히스토그램', '요일별로 판매량을 묶어 견주는 막대그래프(또는 날짜별 선그래프에서 금요일 표시)', '기온과 판매량의 산점도']} answer={1}>
+    질문에 맞게 데이터를 묶고 그래프를 골라요. 요일은 범주형이라, 다음 시간에 배우는 막대그래프로 견주면 돼요. 직접 <code>df.groupby('요일')['판매량'].sum()</code>을 해 보세요.
+  </Quiz>
+
+  <h2 id="wrap">정리</h2>
+  <Fill q="빈칸을 채워 오늘 배운 것을 정리해 보세요.">
+    <p>데이터를 여러 관점에서 살펴 숨은 패턴과 가치를 찾는 분석을 <Blank answer="탐색적 데이터 분석|탐색적 분석|EDA" label="첫째 빈칸" hint="존 튜키가 정리한 분석이에요." />이라고 해요. 수치형 하나의 분포는 <Blank answer="히스토그램" label="둘째 빈칸" hint="막대가 붙어 있는 그래프예요." />, 두 수치형의 관계는 <Blank answer="산점도" label="셋째 빈칸" hint="점을 흩어 찍은 그래프예요." />, 시간의 흐름은 선그래프, 중앙값과 이상치는 상자 그림으로 봐요.</p>
+  </Fill>
+  <p>다음 시간에는 범주형 데이터를 막대그래프와 원그래프로 시각화해요.</p>
+</Lesson>

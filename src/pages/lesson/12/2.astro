@@ -1,0 +1,105 @@
+---
+import Lesson from '../../../layouts/Lesson.astro';
+import Callout from '../../../components/Callout.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Short from '../../../components/Short.astro';
+import Fill from '../../../components/Fill.astro';
+import Blank from '../../../components/Blank.astro';
+import Memo from '../../../components/Memo.astro';
+import Activity from '../../../components/Activity.astro';
+import CodeBox from '../../../components/CodeBox.astro';
+
+const goals = [
+  '두 속성을 합쳐 분석에 알맞은 새 속성을 만들 수 있다(속성 통합).',
+  '범주별로 묶어(groupby) 생존 비율을 구하고 그래프로 견줄 수 있다.',
+  '두 가지 이상의 속성을 함께 보아 한 속성만으로는 보이지 않던 관계를 찾을 수 있다.',
+];
+
+const c0 = `!pip install koreanize-matplotlib -q
+import koreanize_matplotlib
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+t = sns.load_dataset('titanic')
+t = t[['survived', 'pclass', 'sex', 'age', 'sibsp', 'parch', 'fare', 'embarked']]`;
+
+const c1 = `# 속성 통합: 형제자매·배우자 수 + 부모·자녀 수 = 함께 탄 가족 수
+t['family'] = t['sibsp'] + t['parch']
+t[['sibsp', 'parch', 'family']].head()`;
+
+const c2 = `# 생존 여부(0/1)의 평균 = 생존 비율
+print('전체 생존 비율', t['survived'].mean())
+by_class = t.groupby('pclass')['survived'].mean()
+by_sex = t.groupby('sex')['survived'].mean()
+print(by_class); print(by_sex)
+
+plt.figure(figsize=(10, 4))
+plt.subplot(1, 2, 1); plt.bar(['1등석', '2등석', '3등석'], by_class.values); plt.title('등급별 생존 비율')
+plt.subplot(1, 2, 2); plt.bar(['여성', '남성'], [by_sex['female'], by_sex['male']]); plt.title('성별 생존 비율')
+plt.show()`;
+
+const c3 = `# 두 속성을 함께: 등급 × 성별
+both = t.groupby(['pclass', 'sex'])['survived'].mean().unstack()
+print(both.round(3))
+both.plot(kind='bar')
+plt.ylabel('생존 비율')
+plt.show()`;
+
+const c4 = `# 가족 수에 따른 생존 비율
+fam = t.groupby('family')['survived'].agg(['mean', 'count'])
+print(fam.round(2))
+plt.bar(fam.index, fam['mean'])
+plt.xlabel('함께 탄 가족 수'); plt.ylabel('생존 비율')
+plt.show()`;
+
+const c5 = `# 수치형 두 속성의 관계: 생존자와 사망자의 나이·요금
+sv = t[t['survived'] == 1]
+dead = t[t['survived'] == 0]
+plt.scatter(dead['age'], dead['fare'], alpha=0.4, label='사망')
+plt.scatter(sv['age'], sv['fare'], alpha=0.4, label='생존')
+plt.xlabel('나이'); plt.ylabel('요금'); plt.ylim(0, 300); plt.legend()
+plt.show()`;
+---
+<Lesson day={12} period={2} goals={goals}>
+  <h2 id="open">생각 열기: 0과 1의 평균</h2>
+  <p>survived는 살아남았으면 1, 아니면 0이에요. 그럼 survived의 <strong>평균</strong>은 무엇을 뜻할까요?</p>
+  <Short q="승객 5명의 survived가 1, 0, 0, 1, 1이에요. 평균을 구해 백분율(%)로 적어요. 수만 적어요." answer="60" hints={['(1 + 0 + 0 + 1 + 1) ÷ 5', '0.6을 백분율로 바꿔요.']}>
+    <p slot="explain">0.6, 곧 60%예요. 0과 1로 된 속성의 평균은 1인 것의 <strong>비율</strong>이에요. 그래서 <code>groupby(...)['survived'].mean()</code>으로 무리마다 생존 비율을 바로 구할 수 있어요.</p>
+  </Short>
+
+  <h2 id="merge">속성 통합: 새 속성 만들기</h2>
+  <p>sibsp(형제자매·배우자)와 parch(부모·자녀)는 따로 보면 뜻이 잘게 나뉘어요. 둘을 더하면 <strong>함께 탄 가족 수</strong>라는 새 속성이 돼요. 분석 목적에 맞게 속성을 합치거나 바꾸는 것도 탐색의 일부예요.</p>
+  <CodeBox title="준비" code={c0} />
+  <CodeBox title="가족 수 속성 만들기" code={c1} />
+
+  <h2 id="relation">속성 사이의 관계 탐색</h2>
+  <Activity title="무엇이 생존과 관계있었을까?" time="약 25분" kind="실습">
+    <CodeBox title="등급별·성별 생존 비율" code={c2} />
+    <Short q="1등석 승객의 생존 비율은 몇 %인가요? 소수 첫째 자리에서 반올림해 정수로 적어요." answer="63" hints={['by_class의 1 옆 값(0.63…)을 백분율로 바꿔요.']}>
+      <p slot="explain">약 63%예요. 2등석 47%, 3등석 24%로 등급이 낮을수록 낮아요. 성별로는 여성 74%, 남성 19%예요.</p>
+    </Short>
+    <CodeBox title="등급과 성별을 함께" code={c3} />
+    <Quiz q="등급 × 성별 표에서 3등석 여성(50%)과 1등석 남성(37%)을 견주면 무엇을 알 수 있나요?" options={['등급만이 생존을 결정했다', '성별만이 생존을 결정했다', '등급과 성별이 함께 작용했다. 낮은 등급의 여성이 높은 등급의 남성보다 생존 비율이 높았다']} answer={2}>
+    한 속성씩 볼 때는 "등급이 높을수록", "여성일수록"이 따로 보였지만, 함께 보면 두 요인이 겹쳐 작용한 모습이 보여요. 당시 "여성과 어린이 먼저" 구조 원칙과 객실 위치(갑판과의 거리) 같은 배경 지식(도메인 지식)이 해석을 도와요.
+  </Quiz>
+    <CodeBox title="가족 수와 생존" code={c4} />
+    <Quiz q="가족 수 그래프에서 가족이 1~3명이면 생존 비율이 높고(55~72%), 혼자이거나(30%) 4명 이상이면 낮아요. 이 결과를 말할 때 조심할 점은?" options={['가족이 7명, 10명인 무리는 사람 수가 매우 적어(6명, 7명) 비율이 크게 흔들릴 수 있다', '가족이 많으면 반드시 죽는다', '혼자 탄 사람은 모두 남성이다']} answer={0}>
+    count 열을 함께 봐야 해요. 무리의 사람 수가 적으면 몇 명의 결과로 비율이 0%나 100%가 될 수 있어요. 비율만 보지 말고 <strong>몇 명에 대한 비율인지</strong> 함께 밝혀요.
+  </Quiz>
+    <CodeBox title="나이·요금 산점도" code={c5} />
+    <Memo id="d12p2-find" label="오늘 찾은 관계를 '속성 → 결과 → 까닭(짐작)' 꼴로 세 가지 적어요." rows={6} placeholder={`1.
+2.
+3.
+더 확인하고 싶은 것: `} />
+  </Activity>
+
+  <Callout type="warn" title="관계가 곧 원인은 아니에요">
+    <p>"요금이 비쌀수록 생존 비율이 높다"는 관계가 보여도, 비싼 요금 자체가 사람을 살린 것은 아니에요. 비싼 요금 → 1등석 → 갑판과 가까운 객실처럼, 다른 속성이 함께 움직였을 수 있어요. 탐색에서 찾은 관계는 원인을 확인할 질문으로 이어 가요.</p>
+  </Callout>
+
+  <h2 id="wrap">정리</h2>
+  <Fill q="빈칸을 채워 오늘 배운 것을 정리해 보세요.">
+    <p>sibsp와 parch를 더해 family처럼 새 속성을 만드는 것을 속성 <Blank answer="통합" label="첫째 빈칸" hint="둘을 하나로 합친다는 뜻이에요." />이라고 해요. 0과 1로 된 속성의 평균은 1인 것의 <Blank answer="비율" label="둘째 빈칸" hint="전체 가운데 차지하는 몫이에요." />이에요. 판다스의 <code><Blank answer="groupby" label="셋째 빈칸" hint="'무리(group)별로(by)' 묶는 함수예요." auto={false} /></code>로 범주별로 묶어 견주고, 두 속성을 함께 보면 한 속성만으로는 보이지 않던 관계가 드러나요.</p>
+  </Fill>
+  <p>다음 시간에는 같은 데이터를 서로 다른 방법으로 분석해 결과를 견주고, Ⅱ단원을 마무리해요.</p>
+</Lesson>

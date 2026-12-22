@@ -1,0 +1,97 @@
+---
+import Lesson from '../../../layouts/Lesson.astro';
+import Callout from '../../../components/Callout.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Short from '../../../components/Short.astro';
+import Classify from '../../../components/Classify.astro';
+import Fill from '../../../components/Fill.astro';
+import Blank from '../../../components/Blank.astro';
+import Memo from '../../../components/Memo.astro';
+import Activity from '../../../components/Activity.astro';
+import CodeBox from '../../../components/CodeBox.astro';
+
+const goals = [
+  '범주형 데이터를 막대그래프와 원그래프로 시각화할 수 있다.',
+  '히스토그램과 막대그래프의 차이를 설명할 수 있다.',
+  '목적에 맞는 그래프를 고르고, 그래프에서 읽은 것으로 새 질문을 만들 수 있다.',
+];
+
+const c0 = `!pip install koreanize-matplotlib -q
+import koreanize_matplotlib
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+df = pd.read_csv('https://riverstone913.github.io/ds-site/data/store.csv')
+dia = sns.load_dataset('diamonds')`;
+
+const c1 = `# 막대그래프: 범주마다 개수
+cut_cnt = dia['cut'].value_counts()
+print(cut_cnt)
+plt.bar(cut_cnt.index, cut_cnt.values)
+plt.ylabel('개수')
+plt.show()`;
+
+const c2 = `# 원그래프: 범주마다 차지하는 비율
+plt.pie(cut_cnt.values, labels=cut_cnt.index, autopct='%1.1f%%')
+plt.show()`;
+
+const c3 = `# 범주마다 합계를 막대로: 요일별 매점 판매량
+week = df.groupby('요일')['판매량'].sum().reindex(['월', '화', '수', '목', '금'])
+print(week)
+plt.bar(week.index, week.values)
+plt.show()`;
+
+const c4 = `# 품질(범주)별 가격(수치)의 중앙값
+print(dia.groupby('cut', observed=True)['price'].median())
+dia.boxplot(column='price', by='cut')
+plt.show()`;
+---
+<Lesson day={11} period={2} goals={goals}>
+  <h2 id="open">생각 열기: 막대가 붙어 있는가, 떨어져 있는가</h2>
+  <p>히스토그램과 막대그래프는 모두 막대로 그려요. 하지만 히스토그램의 막대는 <strong>붙어 있고</strong>, 막대그래프의 막대는 <strong>떨어져 있어요</strong>. 히스토그램의 가로축은 이어진 수의 구간(0~0.5캐럿, 0.5~1캐럿…)이고, 막대그래프의 가로축은 서로 독립된 범주(월, 화, 수…)이기 때문이에요.</p>
+  <Classify q="히스토그램과 막대그래프 가운데 어느 것이 알맞은지 나누어 보세요." bins={['히스토그램', '막대그래프']} items={[
+    { text: '학생 200명의 50m 달리기 기록(초)이 어느 구간에 많은지', answer: 0 },
+    { text: '동아리별 부원 수', answer: 1 },
+    { text: '혈액형별 학생 수', answer: 1 },
+    { text: '하루 스마트폰 사용 시간(분)의 분포', answer: 0 },
+  ]}>
+    수치형 하나의 분포는 히스토그램, 범주마다 개수나 합계를 견줄 때는 막대그래프예요.
+  </Classify>
+
+  <h2 id="cat">범주형 데이터의 시각화</h2>
+  <ul>
+    <li><strong>막대그래프</strong> — 범주마다 개수(또는 합계)를 막대 길이로. 범주끼리 크기를 견주기 쉽다.</li>
+    <li><strong>원그래프</strong> — 범주마다 전체에서 차지하는 비율을 부채꼴로. 전체에 대한 몫이 한눈에 보인다.</li>
+  </ul>
+  <Activity title="다이아몬드 품질과 매점 요일" time="약 25분" kind="실습">
+    <CodeBox title="준비" code={c0} />
+    <CodeBox title="막대그래프" code={c1} />
+    <CodeBox title="원그래프" code={c2} />
+    <Short q="원그래프에서 품질이 가장 좋은 'Ideal'은 전체의 몇 %인가요? 그래프에 적힌 수를 그대로 적어요." answer="40.0|40|40.0%|40%" hints={['가장 큰 부채꼴에 적힌 비율이에요.']}>
+      <p slot="explain">40.0%(21,551개)예요. 다섯 품질 가운데 가장 흔해요. 원그래프는 몫을, 막대그래프는 개수 차이를 보기 좋아요.</p>
+    </Short>
+    <CodeBox title="요일별 판매량" code={c3} />
+    <Short q="요일별 판매량 합계가 가장 큰 요일은? 한 글자로 적어요." answer="금|금요일" hints={['막대 가운데 가장 긴 것을 찾아요.']}>
+      <p slot="explain">금요일(1,454개)이에요. 그런데 이 합계에는 9월 24일(금) 이온 음료 480이 들어 있어요. 480을 빼면 974개로 다른 요일(약 900개)과 크게 다르지 않아요. 그래프를 읽을 때도 전처리했는지 확인해요.</p>
+    </Short>
+  </Activity>
+
+  <h2 id="question">그래프가 던지는 질문</h2>
+  <CodeBox title="품질별 가격" code={c4} />
+  <Quiz q="품질이 가장 좋은 Ideal의 가격 중앙값(1,810달러)이 가장 나쁜 Fair(3,282달러)보다 오히려 낮아요. 탐색적 분석에서 다음으로 할 일로 가장 알맞은 것은?" options={['품질 표시가 잘못되었다고 보고 지운다', '"다른 속성(예: 무게)이 품질별로 다르지 않을까?"라는 새 질문을 세우고, 품질별 무게를 그려 본다', '가격은 품질과 관계없다고 결론 내린다']} answer={1}>
+    품질별 무게를 보면 Ideal에는 작은 다이아몬드가 많아요. 가격에는 무게가 크게 작용하니, 품질만 보면 거꾸로 된 것처럼 보였던 거예요. 하나의 그래프가 새 질문을 낳고, 그 질문을 따라 속성 사이의 관계를 찾는 것이 다음 소단원의 내용이에요.
+  </Quiz>
+  <Memo id="d11p2-next" label="품질별 무게를 직접 그려 보세요(c4의 'price'를 'carat'으로). 결과와 알게 된 것을 적어요." rows={3} />
+  <Callout title="한눈에 보는 정보, 인포그래픽">
+    <p>인포그래픽은 많은 데이터를 그림, 아이콘, 숫자, 그래프로 엮어 한눈에 알아보게 디자인한 것이에요. 보는 사람의 흥미를 끌고 기억에 오래 남지만, 크기를 과장하거나 축을 잘라 오해를 부르지 않게 조심해야 해요.</p>
+  </Callout>
+  <Quiz n="도전" q="한 광고가 막대그래프로 '우리 제품 만족도 92%, 경쟁 제품 88%'를 보여 주는데, 세로축이 85%에서 시작해 우리 막대가 경쟁 막대의 2배 넘게 길어 보여요. 이 그래프의 문제는?" options={['문제없다. 숫자가 맞다', '축을 잘라 작은 차이(4%p)를 크게 부풀려 보이게 했다', '원그래프로 그려야 한다']} answer={1}>
+    막대그래프는 막대 길이로 크기를 견주므로 세로축은 0에서 시작해야 공정해요. 그래프를 만들 때도, 볼 때도 축을 확인하는 습관이 필요해요.
+  </Quiz>
+
+  <h2 id="wrap">정리</h2>
+  <Fill q="빈칸을 채워 오늘 배운 것을 정리해 보세요.">
+    <p>범주형 데이터는 범주마다 크기를 견주는 <Blank answer="막대그래프" label="첫째 빈칸" hint="막대 사이에 간격이 있는 그래프예요." />와, 전체에서 차지하는 비율을 보여 주는 <Blank answer="원그래프" label="둘째 빈칸" hint="부채꼴로 나뉜 둥근 그래프예요." />로 시각화해요. 히스토그램은 수치형 데이터의 구간을 나타내 막대가 <Blank answer="붙어" label="셋째 빈칸" hint="막대 사이에 간격이 없어요." /> 있어요.</p>
+  </Fill>
+  <p>다음 시간은 수행평가 ① 「데이터 준비와 분석」이에요. 준비 점검 목록을 미리 살펴보세요.</p>
+</Lesson>

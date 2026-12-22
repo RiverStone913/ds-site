@@ -1,0 +1,113 @@
+---
+import Lesson from '../../../layouts/Lesson.astro';
+import Callout from '../../../components/Callout.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Order from '../../../components/Order.astro';
+import Fill from '../../../components/Fill.astro';
+import Blank from '../../../components/Blank.astro';
+import Memo from '../../../components/Memo.astro';
+import Activity from '../../../components/Activity.astro';
+import Checklist from '../../../components/Checklist.astro';
+import CodeBox from '../../../components/CodeBox.astro';
+
+const goals = [
+  '스스로 모은 공공 데이터를 수집부터 전처리까지 차례대로 다룰 수 있다.',
+  '결측치·이상치·정규화마다 처리 방법을 고르고 그 까닭을 설명할 수 있다.',
+  '친구와 처리 방법을 견주며, 같은 데이터도 처리 방법에 따라 결과가 달라짐을 확인할 수 있다.',
+];
+
+const c1 = `import pandas as pd
+!pip install koreanize-matplotlib -q
+import koreanize_matplotlib
+import matplotlib.pyplot as plt
+
+my = pd.read_csv('내파일.csv', encoding='cp949')   # 파일 이름과 encoding 을 내 데이터에 맞게
+print(my.shape)
+my.info()`;
+
+const c2 = `# 1) 결측치
+print(my.isnull().sum())
+
+# 2) 이상치 — 수치형 속성 하나를 골라 상자 그림과 사분 범위로
+col = '속성이름'
+my[[col]].boxplot(); plt.show()
+q1, q3 = my[col].quantile([0.25, 0.75])
+iqr = q3 - q1
+my[(my[col] > q3 + 1.5 * iqr) | (my[col] < q1 - 1.5 * iqr)]`;
+
+const c3 = `# 3) 정규화 — 범위가 다른 수치형 속성 두 개 이상
+from sklearn.preprocessing import MinMaxScaler
+cols = ['속성1', '속성2']
+norm = pd.DataFrame(MinMaxScaler().fit_transform(my[cols].dropna()), columns=cols)
+norm.describe()`;
+
+const done = [
+  { title: '데이터의 출처, 규모, 속성, 자료형을 확인했다', desc: '' },
+  { title: '결측치를 찾고 처리 방법을 정해 처리했다', desc: '없다면 "없음"을 확인한 것도 결과예요.' },
+  { title: '수치형 속성 하나 이상에서 이상치를 찾고, 처리할지 판단했다', desc: '' },
+  { title: '정규화가 필요한지 판단하고, 필요하면 정규화했다', desc: '' },
+  { title: '처리 전후의 평균이나 그래프를 견주어 보았다', desc: '' },
+  { title: '짝과 처리 방법을 견주고 다른 점을 적었다', desc: '' },
+];
+---
+<Lesson day={10} period={3} goals={goals}>
+  <h2 id="open">생각 열기: 전처리의 차례</h2>
+  <Order q="실제 데이터를 받았을 때 하는 일을 차례대로 놓아 보세요." items={[
+    '출처와 데이터 설명을 읽고 무엇을 센 데이터인지 확인한다',
+    '규모, 속성, 자료형, 통계적 특성을 살펴본다',
+    '결측치를 찾아 까닭을 생각하고 처리한다',
+    '이상치를 찾아 의미를 따지고 처리한다',
+    '분석에 쓸 속성의 범위가 다르면 정규화한다',
+  ]}>
+    정규화는 이상치를 처리한 뒤에 해요. 이상치가 남아 있으면 최솟값·최댓값이 이상치로 정해져 나머지 값이 좁은 범위에 몰리기 때문이에요.
+  </Order>
+
+  <h2 id="practice">내 데이터로 전처리하기</h2>
+  <Activity title="수집부터 전처리까지" time="약 30분" kind="실습">
+    <ol>
+      <li>Ⅱ-01-1에서 모은 공공 데이터를 코랩으로 불러와요. 마땅하지 않으면 공공데이터포털에서 수치형 속성이 셋 이상인 데이터를 새로 골라요.</li>
+      <li>이 데이터로 해결할 문제를 한 문장으로 정해요.</li>
+      <li>아래 코드의 속성 이름을 내 데이터에 맞게 바꾸며 결측치 → 이상치 → 정규화 차례로 처리해요.</li>
+      <li>처리할 때마다 <strong>무엇을, 왜, 어떻게</strong> 했는지 메모해요.</li>
+    </ol>
+    <CodeBox title="불러오기" code={c1} />
+    <CodeBox title="결측치와 이상치" code={c2} />
+    <CodeBox title="정규화" code={c3} />
+    <Memo id="d10p3-log" label="전처리 기록" rows={10} placeholder={`데이터(출처) / 규모:
+해결할 문제:
+[결측치] 있는 속성과 개수:
+  처리 방법과 까닭:
+[이상치] 살펴본 속성 / 찾은 값:
+  잘못된 값인가, 의미 있는 값인가? 처리 방법과 까닭:
+[정규화] 필요한가? 까닭:
+처리 전후 견준 것(평균, 그래프 등):
+전처리 과정에서 생길 수 있는 편향: `} />
+    <Checklist id="d10p3-done" items={done} />
+  </Activity>
+  <Callout title="막히면 이렇게">
+    <ul>
+      <li><code>KeyError</code>: 속성 이름이 틀렸어요. <code>my.columns</code>로 정확한 이름을 복사해 써요(띄어쓰기 주의).</li>
+      <li>수치처럼 보이는데 자료형이 object: 쉼표(1,234)나 단위(°C)가 섞여 있어요. <code>pd.to_numeric(my[col].str.replace(',', ''), errors='coerce')</code>로 바꿔요.</li>
+      <li>상자 그림이 그려지지 않음: 그 속성이 수치형인지 확인해요.</li>
+    </ul>
+  </Callout>
+
+  <h2 id="share">처리 방법 견주기</h2>
+  <Activity title="짝과 견주기" time="약 8분" kind="짝">
+    <ol>
+      <li>짝에게 내 전처리 기록을 설명해요.</li>
+      <li>짝이 나라면 다르게 처리했을 곳을 하나 찾아 말해 줘요.</li>
+      <li>그렇게 바꾸면 결과(평균, 이상치 개수 등)가 어떻게 달라질지 함께 예상해요.</li>
+    </ol>
+    <Memo id="d10p3-pair" label="짝의 의견과 달라질 결과를 적어요." rows={3} />
+  </Activity>
+  <Quiz q="두 친구가 같은 데이터의 결측치를 하나는 '지우기', 하나는 '중앙값으로 채우기'로 처리해 평균이 조금 다르게 나왔어요. 바른 생각은?" options={['둘 중 하나는 반드시 틀렸다', '처리 방법이 다르면 결과도 달라질 수 있으니, 어떤 방법을 왜 골랐는지 결과와 함께 밝힌다', '평균이 큰 쪽이 맞다']} answer={1}>
+    전처리에는 하나의 정답만 있는 것이 아니에요. 데이터와 목적에 맞는 까닭이 있어야 하고, 그 선택을 투명하게 밝혀야 다른 사람이 결과를 믿고 검토할 수 있어요.
+  </Quiz>
+
+  <h2 id="wrap">정리</h2>
+  <Fill q="빈칸을 채워 Ⅱ-01을 정리해 보세요.">
+    <p>데이터는 출처가 분명하고 <Blank answer="편향" label="첫째 빈칸" hint="한쪽으로 치우치지 않게 모아요." />되지 않도록 모아요. 분석 전에는 비어 있는 <Blank answer="결측치" label="둘째 빈칸" hint="NaN으로 보이는 값이에요." />, 동떨어진 <Blank answer="이상치" label="셋째 빈칸" hint="상자 그림의 동그라미예요." />를 처리하고, 범위가 다른 속성은 <Blank answer="정규화" label="넷째 빈칸" hint="0~1 사이로 맞추는 일이에요." />해요. 처리 방법에 따라 결과가 달라질 수 있으니 까닭을 밝혀요.</p>
+  </Fill>
+  <p>다음 시간부터 Ⅱ-02 「데이터 분석」에서 데이터를 그래프로 탐색하는 방법을 배워요. 이 노트는 수행평가 ①에서도 쓸 수 있으니 잘 저장해 두세요.</p>
+</Lesson>

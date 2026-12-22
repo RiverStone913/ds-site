@@ -1,0 +1,119 @@
+---
+import Lesson from '../../../layouts/Lesson.astro';
+import Callout from '../../../components/Callout.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Short from '../../../components/Short.astro';
+import Fill from '../../../components/Fill.astro';
+import Blank from '../../../components/Blank.astro';
+import Memo from '../../../components/Memo.astro';
+import Activity from '../../../components/Activity.astro';
+import Checklist from '../../../components/Checklist.astro';
+import CodeBox from '../../../components/CodeBox.astro';
+
+const goals = [
+  '같은 데이터를 서로 다른 분석 방법(그래프, 대푯값, 구간 나누기)으로 분석하고 결과를 견줄 수 있다.',
+  '분석 방법에 따라 결론이 달라질 수 있음을 알고, 목적에 맞는 방법을 고를 수 있다.',
+  '하나의 데이터셋을 스스로 탐색해 찾은 것을 근거와 함께 정리할 수 있다.',
+];
+
+const c0 = `!pip install koreanize-matplotlib -q
+import koreanize_matplotlib
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+t = sns.load_dataset('titanic')
+sv, dead = t[t['survived'] == 1], t[t['survived'] == 0]`;
+
+const c1 = `# 방법 1: 히스토그램 겹쳐 그리기
+plt.hist(dead['fare'], bins=30, alpha=0.5, label='사망')
+plt.hist(sv['fare'], bins=30, alpha=0.5, label='생존')
+plt.legend(); plt.xlabel('요금'); plt.show()
+
+# 방법 2: 상자 그림 나란히
+plt.boxplot([sv['fare'], dead['fare']], tick_labels=['생존', '사망'])
+plt.ylim(0, 150); plt.show()
+
+# 방법 3: 대푯값
+print(t.groupby('survived')['fare'].agg(['mean', 'median']).round(1))`;
+
+const c2 = `# 나이와 생존: 두 가지 방법
+# 방법 A: 생존자와 사망자의 나이 중앙값 견주기
+print(t.groupby('survived')['age'].median())
+
+# 방법 B: 나이를 구간으로 나누어 구간마다 생존 비율 보기
+t['age_band'] = pd.cut(t['age'], bins=[0, 10, 20, 30, 40, 50, 60, 80])
+print(t.groupby('age_band', observed=True)['survived'].agg(['mean', 'count']).round(2))`;
+
+const c3 = `# 나의 탐색: 다이아몬드 또는 매점 데이터
+dia = sns.load_dataset('diamonds')
+# store = pd.read_csv('https://riverstone913.github.io/ds-site/data/store.csv')
+dia.info()`;
+
+const report = [
+  { title: '탐색할 질문을 하나 정했다', desc: '데이터의 속성으로 답할 수 있는 질문이어야 해요.' },
+  { title: '결측치·이상치를 확인하고 필요하면 처리했다', desc: '' },
+  { title: '속성의 종류에 맞는 그래프를 두 가지 이상 그렸다', desc: '' },
+  { title: '같은 질문을 두 가지 방법으로 분석해 결과를 견주었다', desc: '' },
+  { title: '찾은 것을 수와 함께, 한계와 함께 적었다', desc: '' },
+];
+---
+<Lesson day={12} period={3} goals={goals}>
+  <h2 id="open">생각 열기: 같은 데이터, 다른 그림</h2>
+  <p>같은 데이터라도 어떤 방법으로 보느냐에 따라 눈에 띄는 것이 달라요. 오늘은 타이타닉호 데이터의 같은 질문을 여러 방법으로 분석하고 결과를 견줘요.</p>
+  <CodeBox title="준비" code={c0} />
+
+  <h2 id="fare">요금과 생존: 세 가지 방법</h2>
+  <CodeBox title="요금을 세 가지로 보기" code={c1} />
+  <Short q="방법 3의 결과에서 생존자 요금의 중앙값은 사망자 요금 중앙값의 몇 배인가요? 소수 첫째 자리까지 적어요." answer="2.5" hints={['생존자 중앙값 26.0, 사망자 중앙값 10.5예요.', '26.0 ÷ 10.5']}>
+    <p slot="explain">약 2.5배예요. 평균으로 견주면 48.4 ÷ 22.1 ≈ 2.2배예요. 비싼 요금(이상치)이 많아 평균은 크게 흔들리니, 이 데이터에서는 중앙값 비교가 더 믿을 만해요.</p>
+  </Short>
+  <Quiz q="세 방법을 견준 것으로 가장 알맞은 것은?" options={['히스토그램만 보면 된다', '히스토그램은 분포 모양, 상자 그림은 중앙값과 퍼짐·이상치, 대푯값은 정확한 수치를 보여 주어 서로 보완한다', '대푯값이 있으면 그래프는 필요 없다']} answer={1}>
+    히스토그램에서는 낮은 요금 구간에 사망자가 몰린 모양이, 상자 그림에서는 생존자의 상자 전체가 더 위에 있는 것이 보여요. 하나만 쓰기보다 함께 써서 결론을 단단하게 해요.
+  </Quiz>
+
+  <h2 id="age">나이와 생존: 방법에 따라 달라지는 결론</h2>
+  <CodeBox title="나이를 두 가지로 보기" code={c2} />
+  <Quiz q="방법 A에서는 생존자와 사망자의 나이 중앙값이 똑같이 28세예요. 그런데 방법 B에서 10세 이하의 생존 비율은 약 59%로 전체(38%)보다 높아요. 바른 결론은?" options={['나이는 생존과 아무 관계가 없다', '중앙값만 보면 차이가 가려지지만, 구간으로 나누면 어린이의 생존 비율이 높다는 것이 드러난다. 목적에 맞는 분석 방법을 골라야 한다', '방법 B가 틀렸다']} answer={1}>
+    중앙값은 가운데 한 값만 보니, 어린이처럼 일부 구간의 차이가 묻힐 수 있어요. 같은 데이터에 서로 다른 분석 방법을 적용해 결과를 견주는 까닭이에요. 다만 구간마다 사람 수(count)가 적으면 비율이 흔들리니 함께 봐요.
+  </Quiz>
+  <Memo id="d12p3-compare" label="요금과 나이에서 '방법에 따라 달라진 것'을 정리해 보세요. 어떤 목적에는 어떤 방법이 알맞은지도 적어요." rows={4} />
+
+  <h2 id="mine">나의 탐색적 데이터 분석</h2>
+  <Activity title="한 데이터셋 탐색하고 견주기" time="약 20분" kind="모둠">
+    <ol>
+      <li>다이아몬드 데이터나 매점 데이터 가운데 하나를 골라요.</li>
+      <li>모둠에서 탐색할 질문을 하나 정해요(예: 색상별로 무게가 다를까? 비 오는 날 컵라면이 더 팔릴까?).</li>
+      <li>속성을 살피고 필요한 전처리를 한 뒤, 알맞은 그래프를 두 가지 이상 그려요.</li>
+      <li>같은 질문을 다른 방법(다른 그래프나 대푯값)으로도 분석해 견줘요.</li>
+      <li>다른 모둠과 결과를 견주어요. 같은 데이터에서 다른 결론이 나왔다면 왜인지 찾아요.</li>
+    </ol>
+    <CodeBox title="불러오기" code={c3} />
+    <Memo id="d12p3-report" label="탐색 결과를 적어요." rows={9} placeholder={`데이터 / 질문:
+전처리한 것:
+그래프 1(종류, 까닭) → 보인 것:
+그래프 2(종류, 까닭) → 보인 것:
+다른 방법으로 분석한 결과와 견준 것:
+결론(수와 함께):
+한계(데이터에 없는 것, 사람 수가 적은 무리 등):
+다른 모둠과 견준 것: `} />
+    <Checklist id="d12p3-check" items={report} />
+  </Activity>
+
+  <h2 id="review">Ⅱ단원 돌아보기</h2>
+  <Quiz n="돌아보기 1" q="결측치에 대한 설명으로 알맞지 않은 것은?" options={['값이 비어 있는 것을 말한다', '데이터에 적힌 0은 결측치이다', '대푯값으로 채울 수 있다', '값을 관측하지 못했을 때 생길 수 있다']} answer={1}>
+    0은 관측된 값이에요. 결측치는 값이 비어 있는 것이에요.
+  </Quiz>
+  <Quiz n="돌아보기 2" q="분석하기 전에 데이터를 정리해 오류 가능성을 줄이는 과정은?" options={['정규화', '데이터 편향', '데이터 전처리', '탐색적 데이터 분석']} answer={2}>
+    결측치·이상치 처리와 정규화 모두 데이터 전처리에 들어가요.
+  </Quiz>
+  <Quiz n="돌아보기 3" q="계절별 태양광 발전량과 풍력 발전량을 견주려고 해요. 가장 알맞은 그래프는?" options={['원그래프 하나', '계절을 가로축에 두고 두 발전량을 나란히 놓은 막대그래프', '히스토그램']} answer={1}>
+    계절(범주)별로 두 값을 견주는 데는 나란히 놓은 막대그래프가 알맞아요. 원그래프는 한 전체의 몫을 보여 줄 때 써요.
+  </Quiz>
+  <Memo id="d12p3-career" label="[진로와 관심] Ⅱ단원에서 배운 것 가운데 내 진로나 관심 분야의 데이터에 써 보고 싶은 방법을 적어 보세요." rows={3} />
+
+  <h2 id="wrap">정리</h2>
+  <Fill q="빈칸을 채워 Ⅱ단원을 정리해 보세요.">
+    <p>같은 데이터라도 <Blank answer="분석 방법|분석방법|방법" label="첫째 빈칸" hint="그래프, 대푯값, 구간 나누기처럼 데이터를 보는 '○○ ○○'이에요." />에 따라 결론이 달라질 수 있어요. 그래서 둘 이상의 방법으로 분석해 결과를 견주고, 목적에 맞는 방법을 골라요. 튀는 값이 많은 데이터에서는 평균보다 <Blank answer="중앙값" label="둘째 빈칸" hint="한가운데 값이에요." />이 대푯값으로 더 믿을 만하고, 비율을 말할 때는 몇 명에 대한 비율인지 함께 밝혀요.</p>
+  </Fill>
+  <p>이것으로 Ⅱ단원을 마쳐요. 다음 시간부터 Ⅲ단원 「데이터 모델링과 평가」에서 데이터로 예측하는 회귀 분석 모델을 만들어요.</p>
+</Lesson>

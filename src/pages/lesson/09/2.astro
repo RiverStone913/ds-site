@@ -1,0 +1,122 @@
+---
+import Lesson from '../../../layouts/Lesson.astro';
+import Callout from '../../../components/Callout.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Short from '../../../components/Short.astro';
+import Fill from '../../../components/Fill.astro';
+import Blank from '../../../components/Blank.astro';
+import Memo from '../../../components/Memo.astro';
+import Activity from '../../../components/Activity.astro';
+import CodeBox from '../../../components/CodeBox.astro';
+
+const goals = [
+  '데이터의 출처, 규모, 속성, 자료형을 확인해 데이터를 이해할 수 있다.',
+  '평균, 중앙값, 최빈값, 최댓값, 최솟값, 분산, 표준 편차의 뜻을 알고 코랩으로 구할 수 있다.',
+  '대푯값끼리의 차이를 보고 데이터의 분포와 튀는 값을 짐작할 수 있다.',
+];
+
+const c1 = `import pandas as pd
+df = pd.read_csv('https://riverstone913.github.io/ds-site/data/store.csv')
+
+print('규모(행, 열):', df.shape)
+df.info()`;
+
+const c2 = `s = df['판매량']
+print('평균  ', s.mean())
+print('중앙값', s.median())
+print('최빈값', s.mode().tolist())
+print('최댓값', s.max(), ' 최솟값', s.min())
+print('분산  ', s.var(ddof=0))   # 편차 제곱의 평균
+print('표준 편차', s.std(ddof=0))  # 분산의 제곱근`;
+
+const c3 = `# 상품마다 따로 보기
+ion = df[df['상품'] == '이온 음료']['판매량']
+print(ion.agg(['mean', 'median', 'max', 'min']))`;
+
+const c4 = `# 내가 모은 공공 데이터로 해 보기
+# 1) 코랩 왼쪽 폴더 단추를 눌러 지난 시간에 내려받은 CSV 파일을 끌어다 놓는다
+# 2) 파일 이름을 바꿔 쓴다. 한글이 깨지면 encoding='cp949' 를 붙인다
+my = pd.read_csv('내파일.csv', encoding='cp949')
+print(my.shape)
+my.info()
+my.describe()`;
+---
+<Lesson day={9} period={2} goals={goals}>
+  <h2 id="open">생각 열기: 처음 만난 데이터, 무엇부터 볼까?</h2>
+  <p>새로 받은 데이터를 바로 분석하기 전에, 사람을 처음 만나 인사하듯 데이터와 먼저 인사를 나눠요. <strong>어디서 왔는지(출처), 얼마나 큰지(규모), 어떤 항목이 있는지(속성), 각 항목이 무슨 꼴인지(자료형), 값들이 대체로 어떤지(통계적 특성)</strong>를 봐요.</p>
+  <CodeBox title="규모와 자료형 확인" code={c1} />
+  <Quiz q="info() 결과에서 '날짜' 속성의 자료형이 object(또는 str)로 나와요. 이것이 뜻하는 것은?" options={['날짜가 모두 틀렸다', '판다스가 날짜를 글자로 읽었다. 날짜끼리 빼거나 요일을 계산하려면 날짜 자료형으로 바꿔야 한다', '날짜는 수치형 데이터다']} answer={1}>
+    CSV에서 읽어 온 날짜는 처음에 글자예요. 날짜 계산이 필요하면 <code>pd.to_datetime()</code>으로 바꿔요(데이터 형식 변환도 전처리의 하나예요). 자료형을 확인하는 까닭이 여기에 있어요.
+  </Quiz>
+
+  <h2 id="stat">통계적 특성 살펴보기</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>이름</th><th>뜻</th></tr></thead>
+      <tbody>
+        <tr><th>평균</th><td>모든 값을 더해 개수로 나눈 값</td></tr>
+        <tr><th>중앙값</th><td>작은 값부터 늘어놓았을 때 한가운데 값</td></tr>
+        <tr><th>최빈값</th><td>가장 자주 나오는 값</td></tr>
+        <tr><th>최댓값·최솟값</th><td>가장 큰 값, 가장 작은 값</td></tr>
+        <tr><th>분산</th><td>각 값과 평균의 차이(편차)를 제곱해 평균 낸 값. 값들이 퍼진 정도</td></tr>
+        <tr><th>표준 편차</th><td>분산의 제곱근. 원래 값과 같은 단위로 퍼진 정도를 나타낸다</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>평균, 중앙값, 최빈값처럼 데이터를 하나로 대표하는 값을 <strong>대푯값</strong>이라고 해요.</p>
+  <Short q="먼저 손으로 해 봐요. 판매량이 2, 4, 6, 8인 네 날이 있어요. 분산(편차 제곱의 평균)은 얼마인가요? 수만 적어요." answer="5" hints={[
+    '평균부터 구해요: (2 + 4 + 6 + 8) ÷ 4',
+    '평균 5와의 차이(편차)는 −3, −1, 1, 3이에요. 각각 제곱해요.',
+    '9 + 1 + 1 + 9 = 20을 값의 개수 4로 나눠요.',
+  ]}>
+    <p slot="explain">분산은 20 ÷ 4 = 5, 표준 편차는 √5 ≈ 2.24예요. 판다스의 <code>var()</code>는 기본으로 개수가 아니라 (개수 − 1)로 나눠(표본 분산) 6.67이 나와요. 교과서의 정의와 같게 하려면 아래 코드처럼 <code>ddof=0</code>을 붙여요.</p>
+  </Short>
+  <CodeBox title="판매량의 통계적 특성" code={c2} />
+  <Short q="코드를 실행해 '판매량'의 중앙값을 적어요. 수만 적어요." answer="26|26.0" hints={[
+    '두 번째 줄의 결과예요.',
+  ]}>
+    <p slot="explain">중앙값은 26이에요. 평균(약 28.5)이 중앙값보다 커요. 평균은 아주 큰 값 하나에도 크게 끌려가지만, 중앙값은 한가운데 값이라 덜 흔들려요.</p>
+  </Short>
+  <Quiz q="판매량의 최댓값이 480인데 표준 편차는 약 34.5로, 대부분의 값(20~30)에 비해 아주 커요. 이것으로 짐작할 수 있는 것은?" options={['모든 날의 판매량이 고르다', '다른 값들과 크게 떨어진 값이 있어 퍼진 정도가 부풀려졌을 수 있다', '평균이 틀렸다']} answer={1}>
+    표준 편차도 평균처럼 튀는 값에 크게 흔들려요. 대푯값과 퍼진 정도를 함께 보면 이런 값이 있는지 짐작할 수 있어요. 어떤 상품의 값인지 찾아봐요.
+  </Quiz>
+  <CodeBox title="이온 음료만 보기" code={c3} />
+  <Short q="이온 음료 판매량의 중앙값은 얼마인가요? 수만 적어요." answer="25.5" hints={[
+    '결과 표에서 median 줄을 봐요.',
+  ]}>
+    <p slot="explain">중앙값은 25.5인데 평균은 약 48.4예요. 20일 가운데 하루의 480이 평균을 두 배 가까이 끌어올렸어요. 다음 시간에 이런 값(이상치)을 찾고 처리하는 방법을 배워요.</p>
+  </Short>
+  <Callout title="분포 모양과 대푯값">
+    <p>값들이 좌우 대칭으로 퍼져 있으면 평균, 중앙값, 최빈값이 비슷해요. 큰 쪽으로 긴 꼬리가 있으면(오른쪽으로 비대칭) 평균이 중앙값보다 커지고, 작은 쪽으로 꼬리가 길면 평균이 더 작아져요. 그래서 소득이나 집값처럼 한쪽 꼬리가 긴 데이터는 중앙값을 함께 봐요.</p>
+  </Callout>
+  <Quiz q="어느 반 학생 10명의 한 달 용돈 평균이 25만 원이라고 해요. 그런데 9명은 5만~8만 원이고, 1명만 180만 원이었어요. 이 반의 '보통' 용돈을 말할 때 더 알맞은 대푯값은?" options={['평균', '중앙값', '최댓값']} answer={1}>
+    한 사람의 큰 값 때문에 평균이 대부분 학생과 동떨어졌어요. 한가운데 값인 중앙값이 '보통'을 더 잘 나타내요. 어떤 대푯값을 고르느냐에 따라 같은 데이터로 다른 인상을 줄 수 있어요.
+  </Quiz>
+
+  <h2 id="mine">내가 모은 데이터 분석하기</h2>
+  <Activity title="공공 데이터의 특징 파악하기" time="약 15분" kind="실습">
+    <ol>
+      <li>지난 시간에 내려받은 공공 데이터를 코랩으로 불러와요(아래 코드).</li>
+      <li>속성 이름을 모두 적고, 수치형과 범주형으로 나눠요.</li>
+      <li>수치형 속성 두 개를 골라 평균, 중앙값, 최댓값, 최솟값, 표준 편차를 구해요.</li>
+      <li>평균과 중앙값이 크게 다른 속성이 있으면 그 까닭을 짐작해 적어요.</li>
+    </ol>
+    <CodeBox title="내 파일 불러오기" code={c4} />
+    <Callout type="warn" title="한글이 깨질 때">
+      <p>공공데이터포털의 CSV는 예전 방식(CP949)으로 저장된 것이 많아요. 깨지거나 오류가 나면 <code>encoding='cp949'</code>를 붙이고, 그래도 안 되면 <code>encoding='utf-8'</code>로 바꿔 봐요.</p>
+    </Callout>
+    <Memo id="d09p2-mine" label="분석한 결과를 적어요." rows={8} placeholder={`데이터 이름 / 출처 / 규모(행, 열):
+수치형 속성:
+범주형 속성:
+속성 1(     ): 평균    중앙값    최댓값    최솟값    표준 편차
+속성 2(     ): 평균    중앙값    최댓값    최솟값    표준 편차
+평균과 중앙값이 다른 까닭(짐작):
+결측치가 있는 속성: `} />
+  </Activity>
+
+  <h2 id="wrap">정리</h2>
+  <Fill q="빈칸을 채워 오늘 배운 것을 정리해 보세요.">
+    <p>데이터를 이해하려면 출처, 규모, 속성, 자료형과 통계적 특성을 살펴요. 데이터를 하나로 대표하는 값을 <Blank answer="대푯값" label="첫째 빈칸" hint="데이터를 '대표'하는 값이에요." />이라 하고, 평균·중앙값·최빈값이 있어요. 값이 퍼진 정도는 편차 제곱의 평균인 <Blank answer="분산" label="둘째 빈칸" hint="흩어져 있는 정도를 뜻하는 말이에요." />과 그 제곱근인 <Blank answer="표준 편차|표준편차" label="셋째 빈칸" hint="원래 값과 단위가 같아요." />로 나타내요. 튀는 값이 있으면 <Blank answer="평균" label="넷째 빈칸" hint="중앙값보다 크게 흔들리는 대푯값이에요." />이 크게 흔들려요.</p>
+  </Fill>
+  <p>다음 시간에는 데이터 전처리를 시작해요. 비어 있는 값(결측치)을 찾아 처리해요.</p>
+</Lesson>
