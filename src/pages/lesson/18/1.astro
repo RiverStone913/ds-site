@@ -1,0 +1,84 @@
+---
+import Lesson from '../../../layouts/Lesson.astro';
+import Callout from '../../../components/Callout.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Short from '../../../components/Short.astro';
+import Fill from '../../../components/Fill.astro';
+import Blank from '../../../components/Blank.astro';
+import Memo from '../../../components/Memo.astro';
+import Activity from '../../../components/Activity.astro';
+import CodeBox from '../../../components/CodeBox.astro';
+
+const goals = [
+  '거래 데이터를 연관 분석에 알맞은 꼴(원-핫 표)로 바꿀 수 있다.',
+  'apriori로 빈발 항목 집합을 찾고 association_rules로 연관 규칙을 만들 수 있다.',
+  '출력된 지지도·신뢰도·향상도로 규칙을 해석할 수 있다.',
+];
+
+const c0 = `!pip install -q -U mlxtend
+import pandas as pd
+# 한 줄이 한 번의 거래(산 상품 목록)예요. 줄마다 상품 수가 달라서 열 이름을 0~8로 정해 읽어요.
+raw = pd.read_csv('https://riverstone913.github.io/ds-site/data/basket.csv', header=None, names=range(9))
+transactions = raw.apply(lambda r: r.dropna().tolist(), axis=1).tolist()
+print(len(transactions))
+transactions[:5]`;
+
+const c1 = `from mlxtend.preprocessing import TransactionEncoder
+te = TransactionEncoder()
+onehot = te.fit(transactions).transform(transactions)
+df = pd.DataFrame(onehot, columns=te.columns_)
+df.head()`;
+
+const c2 = `# 상품별 지지도(그 상품이 들어 있는 거래의 비율)
+df.mean().sort_values(ascending=False).round(3)`;
+
+const c3 = `from mlxtend.frequent_patterns import apriori, association_rules
+freq = apriori(df, min_support=0.1, use_colnames=True)
+freq.sort_values('support', ascending=False)`;
+
+const c4 = `rules = association_rules(freq, metric='confidence', min_threshold=0.5)
+rules[['antecedents', 'consequents', 'support', 'confidence', 'lift']].round(3)`;
+---
+<Lesson day={18} period={1} goals={goals}>
+  <h2 id="open">문제 정하기: 매점에서 무엇을 함께 진열할까?</h2>
+  <p>학교 매점이 함께 잘 팔리는 상품을 찾아 진열과 묶음 할인을 바꾸려고 해요. 장바구니 300건으로 연관 규칙을 찾아봐요.</p>
+  <Callout title="오늘 쓰는 데이터">
+    <p>basket.csv는 수업을 위해 만든 <strong>가상의 매점 거래 300건</strong>이에요. 한 줄이 한 번의 계산이고, 그때 산 상품이 쉼표로 이어져 있어요. 상품은 삼각김밥, 컵라면, 우유, 빵, 초코 과자, 젤리, 이온 음료, 생수, 아이스크림 9가지예요.</p>
+  </Callout>
+
+  <h2 id="prep">데이터를 연관 분석용으로 바꾸기</h2>
+  <Activity title="거래 데이터 준비" time="약 15분" kind="실습">
+    <CodeBox title="불러오기" code={c0} />
+    <p>연관 분석 라이브러리는 거래마다 '상품을 샀으면 True, 안 샀으면 False'인 표를 받아요. 이렇게 범주를 0/1(True/False) 열로 펼친 꼴을 <strong>원-핫 인코딩</strong>이라고 해요.</p>
+    <CodeBox title="원-핫 표 만들기" code={c1} />
+    <Quiz q="원-핫 표의 크기(행 × 열)는?" options={['300 × 9', '9 × 300', '300 × 2']} answer={0}>
+      거래 300건이 행, 상품 9가지가 열이에요.
+    </Quiz>
+    <CodeBox title="상품별 지지도" code={c2} />
+    <Short q="가장 많이 팔린 상품의 지지도는 소수 둘째 자리까지 얼마인가요?" answer="0.37" hints={['맨 위 상품(삼각김밥)의 값이에요.']}>
+      <p slot="explain">삼각김밥이 0.37, 곧 300건 가운데 111건에 들어 있어요. True를 1로 보면 열의 평균이 곧 지지도예요.</p>
+    </Short>
+  </Activity>
+
+  <h2 id="rules">빈발 항목 집합과 연관 규칙</h2>
+  <Activity title="apriori와 association_rules" time="약 20분" kind="실습">
+    <CodeBox title="빈발 항목 집합(최소 지지도 0.1)" code={c3} />
+    <Short q="빈발 항목 집합은 모두 몇 개인가요?" answer="13" hints={['출력 표의 행 수를 세요. len(freq)로도 알 수 있어요.']}>
+      <p slot="explain">13개예요. 상품 9개 모두와, 두 개짜리 묶음 4개({'{컵라면, 삼각김밥}'}, {'{빵, 우유}'}, {'{젤리, 삼각김밥}'}, {'{젤리, 초코 과자}'})예요.</p>
+    </Short>
+    <CodeBox title="연관 규칙(최소 신뢰도 0.5)" code={c4} />
+    <Short q="규칙은 몇 개 나왔나요?" answer="3" hints={['rules의 행 수를 세요.']}>
+      <p slot="explain">3개예요. 컵라면 → 삼각김밥(신뢰도 0.709, 향상도 1.917), 삼각김밥 → 컵라면(0.550, 1.917), 우유 → 빵(0.543, 2.011)이에요.</p>
+    </Short>
+    <Quiz q="컵라면 → 삼각김밥과 삼각김밥 → 컵라면의 향상도는 같지만 신뢰도는 달라요(0.709, 0.550). 까닭은?" options={['계산 오류다', '신뢰도는 조건 상품을 산 거래 수로 나누므로 방향에 따라 다르지만, 향상도는 두 상품의 관계를 나타내 방향과 관계없이 같다', '컵라면이 더 비싸서']} answer={1}>
+      컵라면을 산 86건 가운데 61건, 삼각김밥을 산 111건 가운데 61건이라 신뢰도가 달라요. 향상도는 "함께 산 비율 ÷ (각각 산 비율의 곱)"으로 바꿔 쓸 수 있어 방향과 상관없어요.
+    </Quiz>
+    <Memo id="d18p1-rules" label="찾은 규칙 3개를 '○○을 산 손님의 △△%는 □□도 샀고, 아무나보다 ◇배 더 산다' 꼴로 적어요." rows={4} />
+  </Activity>
+
+  <h2 id="wrap">정리</h2>
+  <Fill q="빈칸을 채워 오늘 배운 것을 정리해 보세요.">
+    <p>거래 목록은 <code><Blank answer="TransactionEncoder" label="첫째 빈칸" hint="거래(Transaction)를 부호화(Encoder)하는 클래스예요." auto={false} /></code>로 원-핫 표로 바꾸고, <code><Blank answer="apriori" label="둘째 빈칸" hint="지난 시간 배운 알고리즘 이름(영문 소문자)이에요." auto={false} /></code>로 빈발 항목 집합을, <code>association_rules</code>로 연관 규칙을 구해요.</p>
+  </Fill>
+  <p>다음 시간에는 기준값을 바꿔 더 많은 규칙을 찾고, 향상도로 쓸모 있는 규칙을 골라 매점에 제안해요.</p>
+</Lesson>

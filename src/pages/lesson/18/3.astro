@@ -1,0 +1,78 @@
+---
+import Lesson from '../../../layouts/Lesson.astro';
+import Callout from '../../../components/Callout.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Short from '../../../components/Short.astro';
+import Classify from '../../../components/Classify.astro';
+import Memo from '../../../components/Memo.astro';
+import Checklist from '../../../components/Checklist.astro';
+import AssessGate from '../../../components/AssessGate.astro';
+import When from '../../../components/When.astro';
+import { assessments } from '../../../data/course.js';
+
+const a = assessments[3];
+const goals = [
+  '수행평가 ③의 과제와 방법을 알고 준비할 수 있다.',
+  '군집 분석으로 군집을 만들고 군집의 의미와 군집 사이의 관계를 설명할 수 있다.',
+  '연관 분석으로 데이터 사이의 상호 연관성을 찾고 결과의 의미를 해석할 수 있다.',
+];
+
+const ready = [
+  { title: '유클리드 거리를 계산하고, 단위가 다를 때 정규화가 필요한 까닭을 말할 수 있다', desc: 'Ⅲ-02-1 1차시' },
+  { title: 'k-평균의 과정과 엘보 방법·실루엣 계수를 설명할 수 있다', desc: 'Ⅲ-02-1 2차시' },
+  { title: 'KMeans로 k를 바꿔 가며 관성과 실루엣 계수를 구하고 k를 정할 수 있다', desc: 'Ⅲ-02-2 1차시' },
+  { title: '군집별 평균으로 군집에 이름을 붙이고, 중심 사이 거리로 군집의 관계를 말할 수 있다', desc: 'Ⅲ-02-2 2차시' },
+  { title: '지지도·신뢰도·향상도를 손으로 계산하고 뜻을 말할 수 있다', desc: 'Ⅲ-03-1 1·2차시' },
+  { title: 'TransactionEncoder, apriori, association_rules로 규칙을 찾을 수 있다', desc: 'Ⅲ-03-2 1차시' },
+  { title: '기준값을 바꿔 가며 규칙을 견주고, 향상도와 지지도로 쓸모 있는 규칙을 고를 수 있다', desc: 'Ⅲ-03-2 2차시' },
+];
+---
+<Lesson day={18} period={3} goals={goals}>
+  <h2 id="about">수행평가 ③ {a.name}</h2>
+  <p>반영 비율 {a.pct}% · 시기 <When no="3" /> · 방법: 코랩 실험·실습과 서술·논술</p>
+  <AssessGate no="3">
+    <h3>무엇을 하나요</h3>
+    <ul>
+      <li>군집 분석으로 군집을 만들고, 군집의 의미와 군집 사이의 관계를 설명해요.</li>
+      <li>데이터 사이의 상호 연관성을 파악하고, 결과의 의미를 해석해요.</li>
+    </ul>
+    <h3>관련 성취기준</h3>
+    <ul>
+      <li>[12데과03-03] 데이터의 속성에 대한 유사성을 측정하고 분석하여 군집을 형성하고, 군집 분석 결과의 의미를 해석한다.</li>
+      <li>[12데과03-04] 데이터 간의 관계를 분석하고 상호 연관성을 파악하여 결과의 의미를 해석한다.</li>
+    </ul>
+    <h3>어떻게 보나요</h3>
+    <p>코랩에서 실제로 분석한 과정과, 그 결과를 근거로 쓴 글을 함께 봐요. 선생님이 수업 시간의 과정을 관찰하고, 끝나면 스스로 돌아보는 자기 평가도 해요. 자세한 과제지와 채점 기준은 평가 시간에 나눠 줘요.</p>
+    <Callout type="warn" title="평가 시간의 약속">
+      <ul>
+        <li>코랩, 이 사이트의 수업 쪽, 내가 만든 코랩 노트는 볼 수 있어요. 쓸 수 있는 것과 없는 것은 그날 선생님 안내를 따라요.</li>
+        <li>생성형 AI가 써 준 글이나 코드를 그대로 내지 않아요. 내가 실행하고 확인한 것만 내요.</li>
+        <li>친구의 결과를 옮겨 쓰지 않아요.</li>
+      </ul>
+    </Callout>
+  </AssessGate>
+
+  <h2 id="ready">준비 점검</h2>
+  <p>아래를 하나씩 해 보고 표시해요. 안 되는 것이 있으면 그 차시의 쪽으로 돌아가 다시 해 봐요.</p>
+  <Checklist id="d18p3-ready" items={ready} />
+
+  <h2 id="warmup">몸풀기 문제</h2>
+  <Classify q="어떤 분석이 알맞은지 나누어 보세요." bins={['군집 분석', '연관 분석']} items={[
+    { text: '도서관 대출 기록에서 "이 책을 빌린 학생이 함께 빌린 책" 찾기', answer: 1 },
+    { text: '동아리 활동 시간·참여 횟수가 비슷한 학생끼리 묶기', answer: 0 },
+    { text: '급식 메뉴 가운데 함께 남기는 반찬 찾기', answer: 1 },
+    { text: '지역을 인구·상가 수·버스 정류장 수가 비슷한 곳끼리 나누기', answer: 0 },
+  ]}>
+    비슷한 대상끼리 묶으면 군집 분석, 함께 일어나는 항목의 규칙을 찾으면 연관 분석이에요.
+  </Classify>
+  <Quiz q="군집 분석 결과 보고서에 꼭 들어가야 할 것으로 가장 알맞은 것은?" options={['군집 번호만', '고른 k와 그 근거(실루엣 계수 등), 군집별 특징(평균)과 이름, 군집 사이의 관계', '코드 전체만']} answer={1}>
+    군집 분석은 묶은 뒤 해석이 핵심이에요. 숫자(근거)와 말(의미)을 함께 적어요.
+  </Quiz>
+  <Short q="거래 200건 가운데 A를 산 거래 50건, B를 산 거래 40건, 둘 다 산 거래 20건이에요. A → B의 향상도를 구해요." answer="2" hints={['신뢰도 = 20 ÷ 50 = 0.4', 'B의 비율 = 40 ÷ 200 = 0.2']}>
+    <p slot="explain">0.4 ÷ 0.2 = 2예요. A를 산 손님은 아무나보다 B를 살 가능성이 두 배예요. 지지도는 20 ÷ 200 = 0.1이에요.</p>
+  </Short>
+  <Memo id="d18p3-plan" label="평가에서 군집 분석과 연관 분석을 해 보고 싶은 데이터(또는 상황)를 미리 생각해 적어 보세요." rows={4} placeholder={`군집 분석 데이터와 쓸 속성:
+연관 분석 데이터(거래 목록):
+알아보고 싶은 것: `} />
+  <p>수행평가 ③이 끝나면 Ⅳ단원에서 지금까지 배운 것을 모아 데이터 과학 프로젝트를 해요.</p>
+</Lesson>

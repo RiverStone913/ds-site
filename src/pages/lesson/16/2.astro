@@ -1,0 +1,104 @@
+---
+import Lesson from '../../../layouts/Lesson.astro';
+import Callout from '../../../components/Callout.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Short from '../../../components/Short.astro';
+import Fill from '../../../components/Fill.astro';
+import Blank from '../../../components/Blank.astro';
+import Memo from '../../../components/Memo.astro';
+import Activity from '../../../components/Activity.astro';
+import CodeBox from '../../../components/CodeBox.astro';
+
+const goals = [
+  'k-평균으로 군집을 만들고 군집별 평균으로 군집의 특징을 해석할 수 있다.',
+  '군집 사이의 관계(가깝고 먼 정도)를 설명할 수 있다.',
+  '계층적 군집 분석 결과와 견주어 군집 결과를 확인할 수 있다.',
+];
+
+const c0 = `!pip install koreanize-matplotlib -q
+import koreanize_matplotlib
+import pandas as pd
+import matplotlib.pyplot as plt
+from sklearn.cluster import KMeans
+score = pd.read_csv('https://riverstone913.github.io/ds-site/data/score.csv')
+X = score[['국어', '수학', '영어', '과학']]`;
+
+const c1 = `km = KMeans(n_clusters=4, n_init=10, random_state=1234)
+score['군집'] = km.fit_predict(X)
+print(score['군집'].value_counts())
+
+# 군집별 평균 점수 = 군집의 특징
+means = score.groupby('군집')[['국어', '수학', '영어', '과학']].mean().round(1)
+print(means)`;
+
+const c2 = `# 군집별 평균을 막대그래프로
+means.plot(kind='bar', figsize=(8, 4))
+plt.ylabel('평균 점수'); plt.xticks(rotation=0); plt.show()
+
+# 국어-수학 평면에 군집별 색으로
+plt.scatter(score['국어'], score['수학'], c=score['군집'], cmap='tab10')
+plt.xlabel('국어'); plt.ylabel('수학'); plt.show()`;
+
+const c3 = `# 군집 중심 사이의 거리: 어느 군집끼리 가깝고 먼가?
+import numpy as np
+centers = pd.DataFrame(km.cluster_centers_, columns=X.columns)
+dist = np.sqrt(((centers.values[:, None, :] - centers.values[None, :, :]) ** 2).sum(axis=2))
+print(pd.DataFrame(dist).round(1))`;
+
+const c4 = `# 계층적 군집 분석(덴드로그램)과 견주기
+from scipy.cluster.hierarchy import linkage, dendrogram, fcluster
+Z = linkage(X, method='ward')
+plt.figure(figsize=(10, 4))
+dendrogram(Z, labels=score['학생'].tolist())
+plt.show()
+score['계층'] = fcluster(Z, 4, criterion='maxclust')
+print(pd.crosstab(score['군집'], score['계층']))`;
+---
+<Lesson day={16} period={2} goals={goals}>
+  <h2 id="open">생각 열기: 군집에 이름 붙이기</h2>
+  <p>군집 분석은 묶어 주기만 하고 "이 무리는 문과형"이라고 알려 주지 않아요. <strong>군집의 의미를 해석하고 이름을 붙이는 일</strong>은 분석하는 사람의 몫이에요. 그 근거가 군집별 평균이에요.</p>
+
+  <h2 id="fit">k = 4로 묶고 해석하기</h2>
+  <Activity title="군집의 특징 찾기" time="약 25분" kind="실습">
+    <CodeBox title="준비" code={c0} />
+    <CodeBox title="군집 만들기와 군집별 평균" code={c1} />
+    <p>출력된 군집 번호(0~3)는 실행 환경에 따라 순서가 바뀔 수 있어요. 번호가 아니라 <strong>평균 점수의 모양</strong>으로 군집을 찾아요.</p>
+    <Short q="수학·과학 평균이 높고(85 이상) 국어·영어 평균이 낮은(60 이하) 군집은 몇 명인가요?" answer="8" hints={['means 표에서 수학·과학이 높은 줄을 찾고, value_counts에서 그 번호의 인원을 읽어요.']}>
+      <p slot="explain">8명이에요. 국어 약 54.5, 수학 약 85.1, 영어 약 57.5, 과학 약 87.8인 군집이에요.</p>
+    </Short>
+    <Short q="네 과목 평균이 모두 85를 넘는 군집은 몇 명인가요?" answer="6" hints={['네 값이 모두 큰 줄을 찾아요.']}>
+      <p slot="explain">6명이에요. 나머지 군집은 국어·영어가 높은 8명, 네 과목 모두 60 안팎인 8명이에요.</p>
+    </Short>
+    <CodeBox title="그래프로 보기" code={c2} />
+    <Memo id="d16p2-name" label="네 군집에 이름을 붙이고, 이름의 근거(평균 점수)와 그 군집에 줄 맞춤 학습 자료를 적어요." rows={6} placeholder={`군집 이름 / 근거 / 맞춤 자료
+1)
+2)
+3)
+4) `} />
+  </Activity>
+
+  <h2 id="relation">군집 사이의 관계</h2>
+  <CodeBox title="군집 중심 사이 거리" code={c3} />
+  <Short q="중심 사이 거리표에서 가장 큰 값(가장 먼 두 군집의 거리)을 소수 첫째 자리까지 적어요." answer="69.6" hints={['대각선(0)을 빼고 가장 큰 수를 찾아요.']}>
+    <p slot="explain">약 69.6이에요. '국어·영어가 높은' 군집과 '수학·과학이 높은' 군집 사이예요.</p>
+  </Short>
+  <Quiz q="가장 먼 두 군집이 '국어·영어형'과 '수학·과학형'이고, '고르게 보통' 군집은 두 군집 모두와 비교적 가까워요(약 47, 37). 알맞은 해석은?" options={['두 유형은 과목별 강약이 정반대라 가장 서로 다르고, 고르게 보통인 학생들은 그 사이에 놓여 있다', '가장 먼 두 군집은 하나로 합쳐야 한다', '거리는 군집의 인원 수를 뜻한다']} answer={0}>
+    중심 사이 거리가 멀수록 두 군집이 서로 달라요. 국어·영어형과 수학·과학형은 네 과목 모두에서 30점 안팎으로 차이 나요. 이렇게 군집끼리의 관계도 해석에 넣어요.
+  </Quiz>
+
+  <h2 id="hier">계층적 군집과 견주기</h2>
+  <CodeBox title="덴드로그램과 교차표" code={c4} />
+  <Quiz q="교차표에서 k-평균의 각 군집이 계층적 군집의 한 칸에만 모여 있어요. 무엇을 뜻하나요?" options={['두 방법이 같은 학생들을 같은 무리로 묶었으므로, 이 군집 결과를 더 믿을 수 있다', '둘 중 하나가 틀렸다', '군집 수를 늘려야 한다']} answer={0}>
+    방법이 달라도 같은 결과가 나오면 군집 구조가 뚜렷하다는 근거가 돼요. 실제 데이터에서는 두 결과가 조금씩 다를 때가 많고, 그 차이를 살피는 것도 해석의 일부예요.
+  </Quiz>
+
+  <Callout type="warn" title="해석할 때 조심할 점">
+    <p>군집은 지금 데이터의 패턴일 뿐, 학생의 능력이나 진로를 정해 주지 않아요. 군집 결과를 사람에게 쓸 때는 낙인이 되지 않도록, 도움을 주는 데 쓰는지 따져야 해요.</p>
+  </Callout>
+
+  <h2 id="wrap">정리</h2>
+  <Fill q="빈칸을 채워 오늘 배운 것을 정리해 보세요.">
+    <p>군집의 의미는 군집별 <Blank answer="평균" label="첫째 빈칸" hint="groupby 뒤에 붙인 함수예요." />을 견주어 해석하고, 군집 사이의 관계는 군집 <Blank answer="중심" label="둘째 빈칸" hint="cluster_centers_로 구한 위치예요." /> 사이의 거리로 살펴요. 계층적 군집의 결과는 <Blank answer="덴드로그램" label="셋째 빈칸" hint="나무 모양 그림의 이름이에요." />으로 볼 수 있어요.</p>
+  </Fill>
+  <p>다음 시간에는 정답이 있는 붓꽃 데이터로 군집 분석을 해 보고, 군집 결과를 정답과 견줘 봐요.</p>
+</Lesson>

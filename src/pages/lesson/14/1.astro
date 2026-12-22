@@ -1,0 +1,107 @@
+---
+import Lesson from '../../../layouts/Lesson.astro';
+import Callout from '../../../components/Callout.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Short from '../../../components/Short.astro';
+import Fill from '../../../components/Fill.astro';
+import Blank from '../../../components/Blank.astro';
+import Memo from '../../../components/Memo.astro';
+import Activity from '../../../components/Activity.astro';
+import CodeBox from '../../../components/CodeBox.astro';
+
+const goals = [
+  '회귀 분석의 목적에 맞게 독립 변수와 종속 변수를 정하고 데이터를 탐색할 수 있다.',
+  '상관 계수와 산점도로 종속 변수와 관계가 있는 변수를 고를 수 있다.',
+  'statsmodels로 단순 선형 회귀 모델을 만들고 회귀 계수와 결정 계수를 해석할 수 있다.',
+];
+
+const c0 = `!pip install koreanize-matplotlib -q
+import koreanize_matplotlib
+import pandas as pd
+import matplotlib.pyplot as plt
+bike = pd.read_csv('https://riverstone913.github.io/ds-site/data/bike.csv')
+print(bike.shape)
+bike.head()`;
+
+const c1 = `bike.info()
+bike.describe().round(1)`;
+
+const c2 = `# 달별 평균 대여량
+bike.groupby('월')['대여량'].mean().plot(kind='bar')
+plt.ylabel('평균 대여량'); plt.show()
+
+# 날씨(1 맑음, 2 흐림, 3 비·눈)와 근무일(1 근무일, 0 쉬는 날)별 평균
+print(bike.groupby('날씨')['대여량'].mean().round(1))
+print(bike.groupby('근무일')['대여량'].mean().round(1))`;
+
+const c3 = `# 대여량과 다른 변수의 상관 계수
+print(bike[['대여량', '기온', '습도', '풍속', '근무일', '날씨']].corr()['대여량'].round(2))
+
+plt.scatter(bike['기온'], bike['대여량'], alpha=0.5)
+plt.xlabel('기온(°C)'); plt.ylabel('대여량'); plt.show()`;
+
+const c4 = `import statsmodels.api as sm
+X = sm.add_constant(bike[['기온']])   # 절편(const)을 넣어 준다
+y = bike['대여량']
+result = sm.OLS(y, X).fit()          # 최소 제곱법으로 회귀 직선 구하기
+print(result.summary())`;
+
+const c5 = `# 회귀 직선을 산점도 위에 그리기
+plt.scatter(bike['기온'], bike['대여량'], alpha=0.4)
+xs = pd.DataFrame({'기온': range(-8, 32)})
+plt.plot(xs['기온'], result.predict(sm.add_constant(xs)), color='red')
+plt.xlabel('기온(°C)'); plt.ylabel('대여량'); plt.show()`;
+---
+<Lesson day={14} period={1} goals={goals}>
+  <h2 id="open">문제 정하기: 공유 자전거는 언제 많이 빌릴까?</h2>
+  <p>어느 도시가 공유 자전거를 몇 대나 배치할지 정하려고 해요. 날씨와 요일 정보로 하루 대여량을 설명하고 예측할 수 있다면 자전거를 미리 옮겨 둘 수 있겠지요. 이번 시간과 다음 시간에 이 문제를 회귀 분석으로 풀어 봐요.</p>
+  <Callout title="오늘 쓰는 데이터">
+    <p>bike.csv는 수업을 위해 만든 <strong>가상의 도시</strong>의 2026년 365일 공유 자전거 대여 기록이에요. 날짜, 월, 요일, 근무일(1 근무일·0 쉬는 날), 날씨(1 맑음·2 흐림·3 비나 눈), 기온(°C), 습도(%), 풍속(m/s), 대여량(건)이 있어요. 실제 공공 데이터(서울 공공자전거 '따릉이' 등)로도 같은 방법을 쓸 수 있어요.</p>
+  </Callout>
+  <Quiz q="이 문제에서 종속 변수는?" options={['기온', '대여량', '날짜']} answer={1}>
+    예측하려는 값인 대여량이 종속 변수예요. 기온, 습도, 근무일 등은 대여량을 설명하는 독립 변수 후보예요.
+  </Quiz>
+
+  <h2 id="explore">데이터 탐색</h2>
+  <Activity title="데이터 살펴보기" time="약 12분" kind="실습">
+    <CodeBox title="준비와 불러오기" code={c0} />
+    <CodeBox title="속성과 통계" code={c1} />
+    <CodeBox title="달·날씨·근무일별 대여량" code={c2} />
+    <Quiz q="달별 평균 그래프에서 7월(약 689건)이 가장 많고 8월(약 627건)은 오히려 줄어요. 알맞은 짐작은?" options={['8월에는 자전거가 고장 난다', '너무 더운 날에는 자전거를 덜 타서, 기온이 아주 높아지면 대여량이 꺾일 수 있다', '8월은 날수가 적다']} answer={1}>
+      기온이 오를수록 대여량이 늘지만 한여름 무더위에서는 꺾일 수 있어요. 이런 관계는 직선 하나로 완벽히 나타낼 수 없다는 점도 기억해 둬요.
+    </Quiz>
+    <Short q="날씨가 3(비나 눈)인 날의 평균 대여량은 소수 첫째 자리까지 얼마인가요?" answer="302.8" hints={['날씨별 평균 표에서 3의 값을 읽어요.']}>
+      <p slot="explain">약 302.8건이에요. 맑은 날(약 447.6건)보다 140건 남짓 적어요. 근무일(약 437.7건)은 쉬는 날(약 348.2건)보다 많아요. 출퇴근에 쓰는 사람이 많다는 뜻이겠지요.</p>
+    </Short>
+  </Activity>
+
+  <h2 id="corr">관계 있는 변수 고르기</h2>
+  <CodeBox title="상관 계수와 산점도" code={c3} />
+  <Quiz q="대여량과의 상관 계수가 기온 0.87, 습도 −0.23, 풍속 0.07이에요. 단순 회귀의 독립 변수로 가장 알맞은 것은?" options={['풍속', '습도', '기온']} answer={2}>
+    기온이 강한 양의 상관(0.87)을 보여요. 풍속(0.07)은 대여량과 직선 관계가 거의 없어요.
+  </Quiz>
+
+  <h2 id="ols">단순 선형 회귀 모델 만들기</h2>
+  <p>statsmodels의 <strong>OLS</strong>(최소 제곱법)는 오차의 제곱 합이 가장 작은 직선을 구하고, 결과를 표(summary)로 자세히 보여 줘요. 통계적 회귀 분석이므로 데이터 전체를 써요.</p>
+  <CodeBox title="OLS로 회귀 분석" code={c4} />
+  <p>summary 표에서 먼저 볼 곳은 세 군데예요.</p>
+  <ul>
+    <li><strong>R-squared</strong>: 결정 계수 — 0.750</li>
+    <li><strong>coef</strong>: const(절편) 약 159.89, 기온(회귀 계수) 약 21.03</li>
+    <li><strong>P&gt;|t|</strong>: 유의 확률 — 0.05보다 작으면 그 변수가 대여량과 통계적으로 의미 있는 관계가 있다고 봐요.</li>
+  </ul>
+  <Short q="회귀식은 대여량 = 21.03 × 기온 + 159.89 예요. 기온이 20°C인 날의 예측 대여량은? 소수 첫째 자리에서 반올림해 정수로 적어요." answer="580" hints={['21.03 × 20 = 420.6', '420.6 + 159.89']}>
+    <p slot="explain">약 580건이에요. 회귀 계수 21.03은 "기온이 1°C 오르면 대여량이 평균 약 21건 늘어난다"는 뜻이에요.</p>
+  </Short>
+  <Quiz q="R² = 0.75를 바르게 읽은 것은?" options={['예측이 75% 맞는다', '대여량이 날마다 달라지는 정도의 75%를 기온으로 설명할 수 있고, 나머지 25%는 다른 요인이다', '기온이 75°C일 때 가장 많이 빌린다']} answer={1}>
+    나머지 25%에는 습도, 근무일, 날씨 같은 다른 변수의 몫도 들어 있을 거예요. 다음 시간에 변수를 더 넣어 설명력이 얼마나 오르는지 봐요.
+  </Quiz>
+  <CodeBox title="회귀 직선 그리기" code={c5} />
+  <Memo id="d14p1-read" label="산점도와 회귀 직선을 보고, 직선이 잘 맞지 않는 곳(어떤 기온대)과 그 까닭을 적어 보세요." rows={3} />
+
+  <h2 id="wrap">정리</h2>
+  <Fill q="빈칸을 채워 오늘 배운 것을 정리해 보세요.">
+    <p>statsmodels의 <Blank answer="OLS" label="첫째 빈칸" hint="최소 제곱법의 영어 약자예요(세 글자)." auto={false} />로 회귀 분석을 하면 summary 표에서 결정 계수, 회귀 계수(coef), 유의 확률(P&gt;|t|)을 읽을 수 있어요. 유의 확률이 <Blank answer="0.05" label="둘째 빈칸" hint="흔히 쓰는 기준값이에요." /> 보다 작으면 그 변수가 종속 변수와 의미 있는 관계가 있다고 봐요.</p>
+  </Fill>
+  <p>다음 시간에는 여러 독립 변수를 넣은 다중 회귀와, 훈련·테스트로 나누는 머신러닝 회귀를 해 봐요.</p>
+</Lesson>

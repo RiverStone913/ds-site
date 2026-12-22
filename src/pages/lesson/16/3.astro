@@ -1,0 +1,81 @@
+---
+import Lesson from '../../../layouts/Lesson.astro';
+import Callout from '../../../components/Callout.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Short from '../../../components/Short.astro';
+import Fill from '../../../components/Fill.astro';
+import Blank from '../../../components/Blank.astro';
+import Memo from '../../../components/Memo.astro';
+import Activity from '../../../components/Activity.astro';
+import CodeBox from '../../../components/CodeBox.astro';
+
+const goals = [
+  '새로운 데이터에 군집 분석의 과정을 스스로 적용할 수 있다.',
+  '군집 결과를 실제 범주와 견주어 군집 분석의 가능성과 한계를 설명할 수 있다.',
+  '어떤 속성을 쓰는지에 따라 군집 결과가 달라짐을 확인할 수 있다.',
+];
+
+const c0 = `import pandas as pd
+import seaborn as sns
+import matplotlib.pyplot as plt
+from sklearn.cluster import KMeans
+from sklearn.metrics import silhouette_score
+iris = sns.load_dataset('iris')
+print(iris.shape)
+iris.head()`;
+
+const c1 = `# 정답(species)은 빼고 측정값 4개로만 군집 분석
+X = iris[['sepal_length', 'sepal_width', 'petal_length', 'petal_width']]
+for k in range(2, 7):
+    km = KMeans(n_clusters=k, n_init=10, random_state=1234).fit(X)
+    print(k, round(silhouette_score(X, km.labels_), 3))`;
+
+const c2 = `# 실제 종이 3가지이니 k = 3으로 묶고, 정답과 견주기
+km3 = KMeans(n_clusters=3, n_init=10, random_state=1234)
+iris['군집'] = km3.fit_predict(X)
+print(pd.crosstab(iris['species'], iris['군집']))
+print(iris.groupby('군집')[['sepal_length', 'sepal_width', 'petal_length', 'petal_width']].mean().round(2))`;
+
+const c3 = `sns.scatterplot(data=iris, x='petal_length', y='petal_width', hue='군집', style='species', palette='tab10')
+plt.show()`;
+
+const c4 = `# 꽃잎 속성 2개만 써서 다시 묶기
+X2 = iris[['petal_length', 'petal_width']]
+iris['군집2'] = KMeans(n_clusters=3, n_init=10, random_state=1234).fit_predict(X2)
+print(pd.crosstab(iris['species'], iris['군집2']))`;
+---
+<Lesson day={16} period={3} goals={goals}>
+  <h2 id="open">생각 열기: 군집 분석이 정답을 찾아낼까?</h2>
+  <p>붓꽃(iris) 데이터에는 꽃 150송이의 꽃받침 길이·너비, 꽃잎 길이·너비와 실제 종(setosa, versicolor, virginica, 각 50송이)이 있어요. 종을 <strong>가리고</strong> 측정값만으로 묶으면 실제 종대로 나뉠까요? 정답이 있는 데이터로 군집 분석을 시험해 봐요.</p>
+
+  <h2 id="do">군집 분석 해 보기</h2>
+  <Activity title="붓꽃 군집 분석" time="약 30분" kind="실습">
+    <CodeBox title="불러오기" code={c0} />
+    <CodeBox title="k = 2~6 실루엣 계수" code={c1} />
+    <Short q="실루엣 계수가 가장 큰 k는?" answer="2" hints={['출력된 값 가운데 가장 큰 것을 찾아요(0.681).']}>
+      <p slot="explain">k = 2(0.681)예요. 실제 종은 3가지인데 지표는 2를 가리켜요. 아래에서 그 까닭을 찾아봐요.</p>
+    </Short>
+    <CodeBox title="k = 3으로 묶고 정답과 견주기" code={c2} />
+    <Quiz q="교차표에서 setosa 50송이는 모두 한 군집에, versicolor는 48송이, virginica는 36송이가 각각 한 군집에 모였어요. 알맞은 해석은?" options={['군집 분석이 완전히 틀렸다', 'setosa는 다른 두 종과 뚜렷이 달라 완벽히 묶였지만, versicolor와 virginica는 측정값이 겹쳐 일부가 섞였다', 'virginica가 가장 잘 묶였다']} answer={1}>
+      150송이 가운데 134송이(약 89%)가 실제 종과 같은 무리로 묶였어요. setosa는 꽃잎이 훨씬 작아(평균 길이 1.46cm) 멀리 떨어져 있고, 나머지 두 종은 가까이 붙어 있어요. 그래서 실루엣 계수는 "크게 두 덩어리"인 k = 2를 가장 좋게 봤어요.
+    </Quiz>
+    <CodeBox title="꽃잎 산점도로 확인" code={c3} />
+    <CodeBox title="꽃잎 속성 2개로만 묶기" code={c4} />
+    <Short q="꽃잎 속성 2개로만 묶었을 때, 실제 종과 같은 무리로 묶인 꽃은 150송이 가운데 몇 송이인가요?" answer="144" hints={['교차표에서 종마다 가장 큰 수를 더해요.', '50 + 48 + 46']}>
+      <p slot="explain">50 + 48 + 46 = 144송이(96%)예요. 네 속성을 다 쓴 것(134송이)보다 오히려 잘 맞아요. 종을 가르는 데 꽃잎이 더 중요하고, 꽃받침 속성이 거리를 흐리게 했기 때문이에요.</p>
+    </Short>
+  </Activity>
+
+  <Callout type="think" title="속성을 고르는 것도 분석이에요">
+    <p>어떤 속성으로 거리를 재느냐에 따라 군집이 달라져요. 속성이 많다고 늘 좋지 않아요. 분석 목적과 도메인 지식(꽃잎이 종을 잘 가른다는 것)으로 속성을 골라야 해요.</p>
+  </Callout>
+  <Memo id="d16p3-reflect" label="오늘 실험으로 알게 된 군집 분석의 가능성과 한계를 각각 한두 문장으로 적어요." rows={5} placeholder={`가능성:
+한계:
+실루엣 계수(k = 2)와 실제 종의 수(3)가 다른 까닭: `} />
+
+  <h2 id="wrap">정리</h2>
+  <Fill q="빈칸을 채워 오늘 배운 것을 정리해 보세요.">
+    <p>군집 결과와 실제 범주를 한 표로 견줄 때는 판다스의 <code>pd.<Blank answer="crosstab" label="첫째 빈칸" hint="교차(cross) 표(tab)라는 뜻이에요." auto={false} /></code>을 써요. 지표가 가리키는 k와 실제 범주의 수가 다를 수 있으므로, 군집 수와 쓸 <Blank answer="속성" label="둘째 빈칸" hint="열, 특성이라고도 해요." />은 분석 목적과 도메인 지식을 함께 보고 정해요.</p>
+  </Fill>
+  <p>다음 시간에는 함께 일어나는 규칙을 찾는 연관 분석을 배워요.</p>
+</Lesson>

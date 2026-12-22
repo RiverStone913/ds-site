@@ -1,0 +1,81 @@
+---
+import Lesson from '../../../layouts/Lesson.astro';
+import Callout from '../../../components/Callout.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Short from '../../../components/Short.astro';
+import Classify from '../../../components/Classify.astro';
+import Fill from '../../../components/Fill.astro';
+import Blank from '../../../components/Blank.astro';
+import Memo from '../../../components/Memo.astro';
+import Activity from '../../../components/Activity.astro';
+import ClusterSim from '../../../components/ClusterSim.astro';
+
+const goals = [
+  '지도 학습과 비지도 학습을 구분하고, 군집 분석이 무엇인지 설명할 수 있다.',
+  '유클리드 거리로 데이터 사이의 유사성(가까움)을 계산할 수 있다.',
+  '속성의 단위가 다를 때 정규화가 필요한 까닭을 설명할 수 있다.',
+];
+---
+<Lesson day={15} period={1} goals={goals}>
+  <h2 id="open">생각 열기: 정답 없이 나누기</h2>
+  <p>반 친구 30명의 국어·수학·영어·과학 점수만 있고, 어떤 '유형'인지 정답은 없어요. 그래도 점수 모양이 비슷한 친구끼리 묶어 볼 수는 있어요. 묶고 나면 "문과형", "이과형"처럼 이름을 붙일 수도 있겠지요.</p>
+  <Quiz q="회귀 분석과 견주어 이 문제가 다른 점은?" options={['예측할 정답(종속 변수)이 없다', '데이터가 없다', '그래프를 그릴 수 없다']} answer={0}>
+    회귀 분석은 정답(대여량)이 있는 데이터로 배워요(<strong>지도 학습</strong>). 정답 없이 데이터의 구조를 스스로 찾는 것은 <strong>비지도 학습</strong>이고, 대표적인 것이 군집 분석이에요.
+  </Quiz>
+
+  <h2 id="cluster">군집 분석</h2>
+  <p><strong>군집 분석</strong>은 속성이 비슷한 데이터끼리 같은 무리(군집)로 묶는 방법이에요. 같은 군집 안은 서로 비슷하고(유사성이 크고), 다른 군집끼리는 서로 달라요(상이성이 커요).</p>
+  <ul>
+    <li>고객을 구매 패턴이 비슷한 무리로 나눠 맞춤 광고를 해요.</li>
+    <li>비슷한 기사끼리 묶어 주제별로 모아요.</li>
+    <li>범죄가 자주 일어나는 지점을 묶어 순찰 지역을 정해요.</li>
+  </ul>
+  <Classify q="지도 학습과 비지도 학습으로 나누어 보세요." bins={['지도 학습(정답 있음)', '비지도 학습(정답 없음)']} items={[
+    { text: '지난 시험 점수와 공부 시간으로 다음 점수 예측하기', answer: 0 },
+    { text: '음악 청취 기록이 비슷한 사용자끼리 묶기', answer: 1 },
+    { text: '스팸/정상 표시가 된 메일로 스팸 거르기 학습', answer: 0 },
+    { text: '함께 팔리는 상품 규칙 찾기(연관 분석)', answer: 1 },
+    { text: '정답 없는 꽃 측정값을 비슷한 것끼리 나누기', answer: 1 },
+  ]}>
+    정답(레이블)이 함께 주어지면 지도 학습이에요. 군집 분석과 연관 분석은 정답 없이 데이터 속 구조와 규칙을 찾으므로 비지도 학습이에요.
+  </Classify>
+
+  <h2 id="distance">유사성을 재는 방법: 거리</h2>
+  <p>'비슷하다'를 수로 나타내려면 두 데이터 사이의 <strong>거리</strong>를 재요. 가장 많이 쓰는 것이 <strong>유클리드 거리</strong>, 곧 두 점을 잇는 곧은 선의 길이예요.</p>
+  <p class="formula">두 점 (x₁, y₁), (x₂, y₂) 사이의 거리 = √((x₁ − x₂)² + (y₁ − y₂)²)</p>
+  <p>속성이 더 많아도 같은 방법으로, 속성마다 차이를 제곱해 모두 더한 뒤 제곱근을 구해요. 거리가 짧을수록 비슷해요.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>학생</th><th>국어</th><th>수학</th></tr></thead>
+      <tbody>
+        <tr><th>가</th><td>90</td><td>60</td></tr>
+        <tr><th>나</th><td>86</td><td>57</td></tr>
+        <tr><th>다</th><td>50</td><td>90</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <Short q="학생 가와 나 사이의 유클리드 거리를 구해요." answer="5" hints={['국어 차이 4, 수학 차이 3이에요.', '√(4² + 3²) = √25']}>
+    <p slot="explain">√(16 + 9) = √25 = 5예요.</p>
+  </Short>
+  <Short q="학생 가와 다 사이의 거리를 구해요." answer="50" hints={['국어 차이 40, 수학 차이 30이에요.', '√(1600 + 900) = √2500']}>
+    <p slot="explain">√2500 = 50이에요. 가는 다(50)보다 나(5)와 훨씬 가까우므로 가와 나가 같은 군집이 될 가능성이 커요.</p>
+  </Short>
+
+  <h2 id="scale">단위가 다르면?</h2>
+  <Quiz q="손님을 '한 달 방문 횟수(1~20회)'와 '한 달 쓴 돈(1만~50만 원, 원 단위)'으로 묶으려고 해요. 그대로 거리를 재면 무슨 문제가 생길까요?" options={['아무 문제 없다', '쓴 돈의 차이(수만~수십만)가 방문 횟수의 차이(수 회)보다 훨씬 커서, 거리가 거의 쓴 돈으로만 정해진다', '방문 횟수만으로 거리가 정해진다']} answer={1}>
+    값의 범위가 큰 속성이 거리를 독차지해요. 그래서 군집 분석 전에 Ⅱ단원에서 배운 <strong>정규화</strong>(최소-최대 정규화 등)로 속성의 범위를 맞춰요. 네 과목 점수처럼 단위와 범위가 같으면 그대로 써도 돼요.
+  </Quiz>
+
+  <h2 id="sim">시뮬레이션: k-평균 군집 한 단계씩</h2>
+  <p>가장 널리 쓰는 군집 방법인 <strong>k-평균</strong>이 어떻게 묶는지 미리 봐요. 다음 시간에 자세히 배워요.</p>
+  <Activity title="묶이는 과정 관찰하기" time="약 10분" kind="개인">
+    <ClusterSim id="d15p1-cluster" />
+    <Memo id="d15p1-observe" label="단계를 넘길 때마다 무엇이 바뀌는지, 언제 더 이상 바뀌지 않는지 적어 보세요." rows={4} />
+  </Activity>
+
+  <h2 id="wrap">정리</h2>
+  <Fill q="빈칸을 채워 오늘 배운 것을 정리해 보세요.">
+    <p>정답 없이 데이터의 구조를 찾는 학습을 <Blank answer="비지도" label="첫째 빈칸" hint="'지도(정답 알려 주기)'가 없다는 뜻이에요." /> 학습이라고 해요. 비슷한 데이터끼리 묶는 군집 분석에서는 두 점을 잇는 곧은 선의 길이인 <Blank answer="유클리드" label="둘째 빈칸" hint="고대 그리스 수학자의 이름이에요." /> 거리로 유사성을 재며, 속성의 단위가 다르면 먼저 <Blank answer="정규화" label="셋째 빈칸" hint="Ⅱ단원 전처리에서 범위를 0~1로 맞춘 방법이에요." />해요.</p>
+  </Fill>
+  <p>다음 시간에는 계층적 군집과 k-평균 군집의 방법, 그리고 군집 수 k를 정하는 방법을 배워요.</p>
+</Lesson>
