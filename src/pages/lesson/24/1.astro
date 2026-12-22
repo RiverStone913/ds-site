@@ -1,0 +1,72 @@
+---
+import Lesson from '../../../layouts/Lesson.astro';
+import Callout from '../../../components/Callout.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Short from '../../../components/Short.astro';
+import Classify from '../../../components/Classify.astro';
+import Order from '../../../components/Order.astro';
+import Memo from '../../../components/Memo.astro';
+
+const goals = [
+  '한 학기 동안 배운 데이터 과학의 과정과 방법을 한눈에 정리할 수 있다.',
+  '문제 상황에 알맞은 분석 방법을 고를 수 있다.',
+  '데이터 과학과 나의 진로를 이어 생각할 수 있다.',
+];
+---
+<Lesson day={24} period={1} goals={goals}>
+  <h2 id="map">한 학기 한눈에 보기</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>단원</th><th>배운 것</th><th>코랩에서 쓴 것</th></tr></thead>
+      <tbody>
+        <tr><th>Ⅰ 데이터 과학의 이해</th><td>데이터 과학의 뜻과 사례, 데이터의 형태와 속성, 데이터 통합, 데이터가 바꾸는 사회와 진로</td><td>판다스 첫걸음(read_csv, head, 열 고르기)</td></tr>
+        <tr><th>Ⅱ 데이터 준비와 분석</th><td>편향 없는 수집, 대푯값과 퍼짐, 결측치·이상치·정규화, 탐색적 데이터 분석과 시각화</td><td>describe, isnull, quantile, MinMaxScaler, groupby, 히스토그램·상자 그림·산점도</td></tr>
+        <tr><th>Ⅲ 데이터 모델링과 평가</th><td>데이터 모델, 회귀(통계적·머신러닝), 군집(k-평균, 계층적), 연관(지지도·신뢰도·향상도)</td><td>OLS, LinearRegression, train_test_split, KMeans, silhouette_score, apriori</td></tr>
+        <tr><th>Ⅳ 데이터 과학 프로젝트</th><td>지속 가능 발전과 데이터 과학, 프로젝트 과정, 두 방법 견주기, 성찰과 사회적 영향</td><td>RandomForestRegressor, 내 데이터로 전 과정</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="quiz">종합 문제</h2>
+  <Classify q="상황에 가장 알맞은 분석 방법을 골라 나누어 보세요." bins={['회귀 분석', '군집 분석', '연관 분석', '시각화·기술 통계']} items={[
+    { text: '내일 기온과 요일로 급식 잔반량을 예측한다', answer: 0 },
+    { text: '도서관 대출 기록에서 함께 빌리는 책을 찾아 추천 목록을 만든다', answer: 2 },
+    { text: '동아리 지원서의 관심 분야 점수가 비슷한 학생끼리 묶는다', answer: 1 },
+    { text: '학년별 하루 평균 수면 시간을 견주어 보여 준다', answer: 3 },
+    { text: '광고비로 다음 달 매출을 예측한다', answer: 0 },
+  ]}>
+    예측하면 회귀, 정답 없이 묶으면 군집, 함께 일어나는 규칙이면 연관, 무리별 특징을 견줘 보여 주면 시각화와 기술 통계예요. 실제 프로젝트에서는 여러 방법을 함께 써요.
+  </Classify>
+  <Quiz q="결측치를 평균으로 채우기 전에 가장 먼저 해야 할 일은?" options={['바로 0으로 채운다', '왜 비었는지, 몇 개나 비었는지 확인하고 분석 목적에 맞는 처리 방법을 고른다', '그 속성을 무조건 지운다']} answer={1}>
+    Ⅱ단원 전처리의 핵심이에요. 처리 방법에 따라 결과가 달라지므로 까닭과 함께 기록해요.
+  </Quiz>
+  <Quiz q="머신러닝 회귀 모델의 성능을 견줄 때 테스트 데이터를 쓰는 까닭은?" options={['계산이 빨라서', '학습에 쓰지 않은 데이터로 평가해야 처음 보는 데이터에 대한 예측력을 알 수 있어서', '테스트 데이터가 더 정확해서']} answer={1}>
+    훈련 데이터에만 잘 맞는 과적합을 가려낼 수 있어요.
+  </Quiz>
+  <Short q="거래 100건 가운데 A 40건, B 50건, A와 B 함께 30건이에요. A → B의 향상도를 구해요." answer="1.5" hints={['신뢰도 = 30 ÷ 40 = 0.75', 'B의 비율 = 50 ÷ 100 = 0.5']}>
+    <p slot="explain">0.75 ÷ 0.5 = 1.5예요. A를 산 손님은 아무나보다 B를 살 가능성이 1.5배예요.</p>
+  </Short>
+  <Quiz q="k-평균에서 k를 2~6으로 바꿨더니 실루엣 계수가 0.42, 0.55, 0.61, 0.50, 0.44였어요. 지표로 고르면 k는?" options={['2', '4', '6']} answer={1}>
+    실루엣 계수가 가장 큰 k = 4(0.61)예요. 여기에 분석 목적과 군집의 해석이 자연스러운지도 함께 따져요.
+  </Quiz>
+  <Order q="데이터 과학 프로젝트 과정을 순서대로 놓아 보세요." items={['문제 정의', '데이터 수집', '탐색적 데이터 분석과 전처리', '데이터 분석', '일반화와 공유']}>
+    한 학기 동안 배운 단원도 이 순서를 따라 짜여 있어요.
+  </Order>
+
+  <h2 id="reflect">돌아보기와 진로</h2>
+  <Memo id="d24p1-reflect" label="한 학기를 돌아보며 적어요." rows={8} placeholder={`가장 기억에 남는 분석(차시, 데이터, 알게 된 것):
+처음보다 잘하게 된 것:
+아직 어려운 것:
+데이터 과학을 쓰고 싶은 내 관심 분야나 진로:
+그 분야에서 풀어 보고 싶은 문제와 필요한 데이터: `} />
+  <Callout type="more" title="계속 공부하고 싶다면">
+    <ul>
+      <li>학교에서 열리는 정보·인공지능 관련 선택 과목과 이어 보세요.</li>
+      <li>공공데이터포털의 공모전, 지역 데이터 분석 대회에 도전해 볼 수 있어요.</li>
+      <li>내 코랩 노트는 드라이브에 그대로 남아 있어요. 진로 활동이나 탐구 보고서의 근거 자료로 쓸 수 있어요.</li>
+    </ul>
+  </Callout>
+  <Callout type="think" title="마지막으로 한 가지">
+    <p>데이터는 세상을 보는 창이지만, 창에는 보이지 않는 곳도 있어요. 데이터가 말하는 것과 말하지 않는 것을 함께 묻는 사람이 좋은 데이터 과학자예요.</p>
+  </Callout>
+</Lesson>

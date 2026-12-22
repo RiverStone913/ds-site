@@ -1,0 +1,110 @@
+---
+import Lesson from '../../../layouts/Lesson.astro';
+import Callout from '../../../components/Callout.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Memo from '../../../components/Memo.astro';
+import Checklist from '../../../components/Checklist.astro';
+import Activity from '../../../components/Activity.astro';
+import CodeBox from '../../../components/CodeBox.astro';
+
+const goals = [
+  '수집한 데이터를 탐색하고 전처리하여 데이터 속 의미를 파악할 수 있다.',
+  '두 가지 이상의 방법으로 분석하고 결과를 견줄 수 있다.',
+  '어려운 문제가 생겨도 방법을 바꿔 가며 끝까지 해결하려고 노력할 수 있다.',
+];
+
+const c0 = `# 0. 준비: 주소(또는 파일 이름)만 내 데이터로 바꿔요.
+!pip install koreanize-matplotlib -q
+import koreanize_matplotlib
+import pandas as pd
+import matplotlib.pyplot as plt
+df = pd.read_csv('https://riverstone913.github.io/ds-site/data/bike.csv')   # ← 내 데이터
+# 한글이 깨지면 encoding='cp949' 를 넣어 봐요. 엑셀 파일은 pd.read_excel('파일.xlsx')
+print(df.shape)
+df.head()`;
+
+const c1 = `# 1. 특성 파악
+df.info()
+print(df.isnull().sum())
+df.describe().round(2)`;
+
+const c2 = `# 2. 전처리 예시: 필요한 것만 골라 쓰세요.
+df = df.dropna()                          # 결측치가 있는 행 지우기(또는 fillna로 채우기)
+q1, q3 = df['대여량'].quantile([0.25, 0.75])   # ← 내 속성
+iqr = q3 - q1
+print('이상치 기준', q1 - 1.5 * iqr, q3 + 1.5 * iqr)
+print(df.shape)`;
+
+const c3 = `# 3. 탐색: 분포와 관계
+df['대여량'].hist(bins=20); plt.title('대여량 분포'); plt.show()            # ← 내 속성
+print(df.select_dtypes('number').corr()['대여량'].round(2))                 # ← 내 종속 변수
+plt.scatter(df['기온'], df['대여량'], alpha=0.5); plt.xlabel('기온'); plt.ylabel('대여량'); plt.show()`;
+
+const c4 = `# 4-1. 예측 문제라면: 두 모델 견주기
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LinearRegression
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.metrics import mean_absolute_error, r2_score
+X = df[['기온', '습도', '근무일', '날씨']]    # ← 내 독립 변수
+y = df['대여량']                             # ← 내 종속 변수
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.3, random_state=1234)
+for name, m in [('선형 회귀', LinearRegression()), ('랜덤 포레스트', RandomForestRegressor(random_state=1234))]:
+    pred = m.fit(X_train, y_train).predict(X_test)
+    print(name, 'MAE', round(mean_absolute_error(y_test, pred), 1), 'R²', round(r2_score(y_test, pred), 3))`;
+
+const c5 = `# 4-2. 묶기 문제라면: 정규화 + k-평균 + 실루엣
+from sklearn.preprocessing import MinMaxScaler
+from sklearn.cluster import KMeans
+from sklearn.metrics import silhouette_score
+cols = ['기온', '습도', '대여량']             # ← 묶을 때 쓸 속성
+Xs = MinMaxScaler().fit_transform(df[cols])
+for k in range(2, 7):
+    km = KMeans(n_clusters=k, n_init=10, random_state=1234).fit(Xs)
+    print(k, round(silhouette_score(Xs, km.labels_), 3))`;
+
+const check = [
+  { title: '데이터의 특성(행 수, 속성, 결측치, 통계)을 확인하고 기록했다', desc: '' },
+  { title: '전처리를 했다면 무엇을 왜 했는지 적었다', desc: '처리 전후 행 수도 적어요.' },
+  { title: '그래프를 두 개 이상 그리고 각각 한 문장으로 해석했다', desc: '' },
+  { title: '두 가지 이상의 방법으로 분석하고, 수치로 견주었다', desc: '예: MAE·R², 실루엣 계수, 향상도' },
+  { title: '막힌 곳과 바꾼 방법을 기록했다', desc: '실패한 시도도 프로젝트의 중요한 기록이에요.' },
+];
+---
+<Lesson day={23} period={2} goals={goals}>
+  <h2 id="open">오늘 할 일</h2>
+  <p>계획에 따라 <strong>탐색 → 전처리 → 두 가지 이상의 방법으로 분석 → 견주기</strong>를 해요. 아래 코드 틀은 자전거 대여 데이터로 실행되게 해 두었어요. <code>← 내 …</code> 표시가 있는 곳을 내 데이터의 파일과 속성 이름으로 바꿔 쓰세요. 내 문제에 맞지 않는 칸은 건너뛰어요.</p>
+
+  <h2 id="code">코드 틀</h2>
+  <Activity title="내 데이터 분석하기" time="약 40분" kind="모둠">
+    <CodeBox title="0. 불러오기" code={c0} />
+    <CodeBox title="1. 특성 파악" code={c1} />
+    <CodeBox title="2. 전처리" code={c2} />
+    <CodeBox title="3. 탐색" code={c3} />
+    <CodeBox title="4-1. 예측: 두 모델 견주기" code={c4} />
+    <CodeBox title="4-2. 묶기: 군집 분석" code={c5} />
+    <p>연관 분석이 알맞은 주제(함께 일어나는 항목)라면 Ⅲ-03-2 1차시의 코드를 가져와 써요.</p>
+    <Memo id="d23p2-log" label="분석 기록을 적어요." rows={10} placeholder={`전처리한 것과 까닭:
+그래프 1 해석:
+그래프 2 해석:
+방법 1과 결과(수치):
+방법 2와 결과(수치):
+두 결과를 견주면:
+막힌 곳과 바꾼 방법: `} />
+  </Activity>
+
+  <Callout type="think" title="막혔을 때">
+    <ul>
+      <li>오류 메시지의 마지막 줄을 먼저 읽어요. KeyError는 대개 속성 이름이 틀린 거예요(띄어쓰기, 단위 괄호).</li>
+      <li>결과가 이상하면 자료형(문자로 읽힌 수), 결측치, 단위를 의심해요.</li>
+      <li>R²가 낮으면 관계 모양을 그래프로 다시 보고, 다른 속성이나 다른 방법을 시도해요. 낮은 결과도 그대로 해석하면 의미 있는 결과예요.</li>
+      <li>생성형 AI에게 오류를 물을 수는 있지만, 받은 코드는 한 줄씩 이해한 뒤 쓰고 기록에 남겨요.</li>
+    </ul>
+  </Callout>
+  <Quiz q="두 모델의 결과가 MAE 120, 95로 나왔어요. 보고서에 알맞은 문장은?" options={['두 번째 모델이 완벽하다', '테스트 데이터에서 두 번째 모델이 평균 95만큼 빗나가 첫 번째(120)보다 오차가 작았으므로, 예측에는 두 번째 모델이 더 알맞다', 'MAE가 클수록 좋은 모델이다']} answer={1}>
+    수치, 견준 기준, 결론을 함께 적어요. 데이터의 단위를 붙이면 더 좋아요(예: 하루 95건).
+  </Quiz>
+
+  <h2 id="check">점검</h2>
+  <Checklist id="d23p2-check" items={check} />
+  <p>다음 시간에는 결과를 정리해 발표하고, 전 과정을 돌아봐요.</p>
+</Lesson>

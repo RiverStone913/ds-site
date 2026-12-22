@@ -1,0 +1,68 @@
+---
+import Lesson from '../../../layouts/Lesson.astro';
+import Callout from '../../../components/Callout.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Classify from '../../../components/Classify.astro';
+import Memo from '../../../components/Memo.astro';
+import Activity from '../../../components/Activity.astro';
+
+const goals = [
+  '프로젝트 결과를 근거와 함께 정리해 다른 사람과 공유할 수 있다.',
+  '분석의 목적부터 수집과 분석까지 전 과정을 성찰할 수 있다.',
+  '사회적 영향을 고려하여 분석 결과의 활용 방안을 탐색할 수 있다.',
+];
+---
+<Lesson day={23} period={3} goals={goals}>
+  <h2 id="open">일반화와 공유</h2>
+  <p>프로젝트의 마지막 단계예요. 결과를 정리해 나누고, 처음부터 끝까지 돌아보며 결과를 세상에 어떻게 쓸지, 쓸 때 누가 영향을 받는지 따져요.</p>
+
+  <h2 id="present">발표 준비</h2>
+  <Activity title="3분 발표 만들기" time="약 15분" kind="모둠">
+    <p>슬라이드 4~5장 또는 코랩 노트 그대로 발표해요. 아래 순서를 따르면 3분 안에 핵심을 전할 수 있어요.</p>
+    <ol>
+      <li><strong>문제</strong>: 무엇을 왜 알아보았나 (한 문장)</li>
+      <li><strong>데이터</strong>: 출처, 기간, 크기, 한 전처리</li>
+      <li><strong>발견</strong>: 가장 중요한 그래프 하나와 그 해석</li>
+      <li><strong>분석과 견주기</strong>: 두 방법의 결과 수치와 결론</li>
+      <li><strong>활용과 한계</strong>: 누구에게 어떻게 쓸모 있나, 무엇을 조심해야 하나</li>
+    </ol>
+    <Memo id="d23p3-summary" label="발표 내용을 다섯 줄로 요약해요." rows={6} placeholder={`문제:
+데이터:
+발견:
+분석과 견주기:
+활용과 한계: `} />
+  </Activity>
+
+  <h2 id="feedback">동료 피드백</h2>
+  <Activity title="다른 모둠 발표 듣고 피드백하기" time="약 15분" kind="모둠">
+    <p>다른 모둠 발표를 듣고 한 모둠 이상에 피드백을 남겨요. "좋았던 점 하나, 궁금한 점 하나, 제안 하나"로 써요.</p>
+    <Memo id="d23p3-peer" label="다른 모둠에 남길 피드백" rows={5} placeholder={`모둠:
+좋았던 점:
+궁금한 점:
+제안: `} />
+  </Activity>
+
+  <h2 id="ethics">사회적 영향 생각하기</h2>
+  <Classify q="분석 결과를 쓸 때 생길 수 있는 문제를 알맞게 나누어 보세요." bins={['개인 정보 침해', '편향과 차별', '잘못된 해석']} items={[
+    { text: '설문 원자료(이름, 반 포함)를 누구나 볼 수 있는 곳에 그대로 올린다', answer: 0 },
+    { text: '한 지역 자료로만 만든 모델을 전국에 그대로 써서 다른 지역 사람이 불이익을 받는다', answer: 1 },
+    { text: '아이스크림 판매량과 물놀이 사고의 상관을 보고 아이스크림 판매를 금지하자고 한다', answer: 2 },
+    { text: '군집 결과로 학생들에게 "공부 못하는 무리"라는 이름을 붙여 공개한다', answer: 1 },
+  ]}>
+    데이터 과학의 결과는 사람의 결정에 영향을 줘요. 개인 정보는 지우고, 데이터가 대표하지 못하는 사람이 없는지 살피고, 상관을 원인으로 말하지 않으며, 사람에게 붙이는 이름이 낙인이 되지 않게 해요.
+  </Classify>
+  <Quiz q="우리 모둠 모델의 예측 정확도가 낮게 나왔어요. 공유할 때 가장 알맞은 태도는?" options={['결과가 좋지 않으니 숨긴다', '낮은 결과와 그 까닭(데이터 부족, 빠진 속성 등)을 그대로 밝히고, 더 나아지려면 무엇이 필요한지 함께 제안한다', '수치를 조금 고쳐서 발표한다']} answer={1}>
+    결과를 정직하게 밝히는 것이 데이터 과학의 기본이에요. 실패의 까닭을 찾은 것도 중요한 발견이에요.
+  </Quiz>
+
+  <h2 id="reflect">성찰</h2>
+  <Memo id="d23p3-reflect" label="프로젝트 전 과정을 돌아보며 성찰 글을 써요." rows={10} placeholder={`문제 정의를 다시 한다면 바꾸고 싶은 점:
+데이터 수집·전처리에서 어려웠던 점과 해결한 방법:
+두 가지 방법을 견주며 알게 된 것:
+결과의 활용 방안과 사회적 영향(이익을 보는 사람, 조심할 점):
+내가 맡은 역할과 모둠에 기여한 점:
+끝까지 해결하려고 애쓴 순간: `} />
+  <Callout type="more" title="더 나아가기">
+    <p>프로젝트 결과를 학교 누리집, 학생 자치회, 지역 기관에 제안해 보는 것도 좋아요. 제안할 때는 데이터 출처와 한계를 꼭 함께 밝혀요.</p>
+  </Callout>
+</Lesson>
