@@ -32,7 +32,7 @@ export const termLabel = (term = TERM) => `${term.slice(0, 4)}학년도 ${term.s
 // ★ 이 과목용 구글 시트를 새로 만들어 그 주소를 넣는다(다른 과목의 주소를 쓰면 기록이 섞인다).
 // 설치 방법: ds-site/backend/설치 안내.md
 // import.meta.env 는 Astro(Vite)에서만 있다. node 로 바로 불러올 때(backend/build-forms.mjs)는 없으므로 ?. 로 받는다.
-export const TRACK_URL = import.meta.env?.PUBLIC_TRACK_URL || '';
+export const TRACK_URL = import.meta.env?.PUBLIC_TRACK_URL || 'https://script.google.com/macros/s/AKfycbwbJMHtrYyizVyDKtQSpSnIb0zyY7A3gNaaP4xeGMMcbPYcbEwFjkyw5inZIeQvo5sq/exec';
 
 // 학교(+학기). 한 곳뿐이면 접속 화면에서 학교를 묻지 않고 학번만 받는다.
 // backend/Code.gs 의 SCHOOLS 에는 두 학기의 값('와우고 2027-1', '와우고 2027-2')이 모두 들어 있어야 한다.

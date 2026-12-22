@@ -126,7 +126,7 @@ const items = days.map((d) => ({ code: d.code, title: d.title, from: d.from, to:
       // 평가계획서에 옮길 값
       const ab = $('[data-sa-assess]'); ab.replaceChildren();
       items.filter((d) => d.assess).forEach((d) => {
-        const tr = el('tr'); tr.append(el('th', '', `수행 ${d.assess} ${d.name}`), el('td', '', `${d.from}차시`), el('td', '', whenOfHour(p, d.from) || '(계획 밖)')); ab.append(tr);
+        const tr = el('tr'); tr.append(el('th', '', `수행 ${d.assess} ${d.name}`), el('td', '', `${d.to}차시`), el('td', '', whenOfHour(p, d.to) || '(계획 밖)')); ab.append(tr);
       });
       const tr = el('tr'); tr.append(el('th', '', '2차 정기시험'), el('td', '', `${total}차시 뒤`), el('td', '', s.exam || `${box.dataset.exam} (기본 글)`)); ab.append(tr);
       const byMonth = new Map();

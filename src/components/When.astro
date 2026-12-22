@@ -8,4 +8,4 @@ const a = isExam ? exam : assessments[no];
 const d = isExam ? null : days.find((x) => x.assess === Number(no));
 const both = WHENS[isExam ? 'exam' : no];
 ---
-<span data-when={isExam ? 'exam' : String(no)} data-hour={d ? d.from : undefined} data-w1={both[0]} data-w2={both[1]}>{a.when}</span>{!isExam && a.after && <span> ({a.after})</span>}
+<span data-when={isExam ? 'exam' : String(no)} data-hour={d ? d.to : undefined} data-w1={both[0]} data-w2={both[1]}>{a.when}</span>{!isExam && a.after && <span> ({a.after})</span>}
