@@ -63,37 +63,57 @@ print(len(m2026), '달의 평균', round(real2026, 2))
 print('모델 A 오차', round(abs(a2026 - real2026), 2))
 print('모델 B 오차', round(abs(b2026 - real2026), 2))`;
 
-const c6 = `# 교과서 예시 ①: 한국은행 ECOS에서 내려받은 모양 그대로(여기서는 가상 나라 데이터랜드)
+const c6 = `# 심화 ①: 한국은행 ECOS에서 내려받은 실제 파일 세 개(가로 모양 그대로)
 import numpy as np
-E = pd.read_csv('https://riverstone913.github.io/ds-site/data/ecos_virtual.csv')
-print(E.iloc[:, :7])
+base = 'https://riverstone913.github.io/ds-site/data/'
+print(pd.read_csv(base + 'ecos_m2_old.csv').iloc[:, :8])
 
-t = E.transpose()                    # 행과 열 바꾸기: 연도가 행이 돼요
-t.columns = t.iloc[1]                # 항목명1 줄을 열 이름으로
-t = t.drop(t.index[0:4])             # 통계표·항목명1·단위·변환 줄 빼기
-t = t.rename(columns={'M2(광의통화, 말잔)': 'M2', 'GDP 디플레이터': 'GDP_deflator', '(등락률)': 'GDPd_growth'})
-for c in t.columns:                  # '341,150.8'처럼 쉼표 있는 글자를 수로
-    t[c] = t[c].astype(str).str.replace(',', '').astype(float)
-t['M2_growth'] = t['M2'].pct_change() * 100   # 통화량 증가율(%)
-t.tail()`;
+def 가로표(주소):
+    E = pd.read_csv(주소)
+    t = E.iloc[:, 4:].T                          # 연도 열만 골라 행과 열 바꾸기
+    t.index = t.index.str[:4].astype(int)        # '2025 p)'(잠정치) 같은 이름 → 2025
+    return t.iloc[:, 0].astype(str).str.replace(',', '').astype(float)   # 쉼표 지우고 수로
 
-const c7 = `# 교과서 예시 ②: 산점도 → 로그로 바꾸기 → 통계적 회귀(ols)
-t.plot.scatter(x='M2', y='GDP_deflator'); plt.show()      # 휘어진 모양
-t['ln_M2'] = np.log(t['M2'])
-t['ln_GDPd'] = np.log(t['GDP_deflator'])
-t.plot.scatter(x='ln_M2', y='ln_GDPd'); plt.show()        # 거의 직선
+m2_old = 가로표(base + 'ecos_m2_old.csv')        # M2 구지표(말잔) 1960~2003
+m2_new = 가로표(base + 'ecos_m2_new.csv')        # M2 신지표(말잔, 원계열) 2003~2025
+defl = 가로표(base + 'ecos_gdp_deflator.csv')    # GDP 디플레이터(2020=100) 1953~2025
+print('2003년 M2  구지표', m2_old[2003], ' 신지표', m2_new[2003])`;
+
+const c7 = `# 심화 ②: 기준이 다른 두 M2를 이어 붙이기 — 겹치는 2003년의 비율로 옛 기준 값을 새 기준에 맞춰요
+r = m2_new[2003] / m2_old[2003]
+print('연결 비율', round(r, 4))
+m2 = pd.concat([m2_old[m2_old.index < 2003] * r, m2_new])
+df = pd.DataFrame({'M2': m2, 'GDP_deflator': defl}).dropna()     # 둘 다 있는 해만: 1960~2025
+df['M2_growth'] = df['M2'].pct_change() * 100                     # 통화량 증가율(%)
+df['GDPd_growth'] = df['GDP_deflator'].pct_change() * 100         # GDP 디플레이터 등락률(%)
+print(df.shape)
+df.round(2).tail()`;
+
+const c8 = `# 심화 ③: 산점도 → 로그로 바꾸기 → 통계적 회귀(ols)
+df.plot.scatter(x='M2', y='GDP_deflator'); plt.show()            # 휘어진 모양
+df['ln_M2'] = np.log(df['M2'])
+df['ln_GDPd'] = np.log(df['GDP_deflator'])
+df.plot.scatter(x='ln_M2', y='ln_GDPd'); plt.show()              # 거의 직선
 
 from statsmodels.formula.api import ols
-ols_model = ols('ln_GDPd ~ ln_M2', data=t).fit()        # '종속 변수 ~ 독립 변수'
+ols_model = ols('ln_GDPd ~ ln_M2', data=df).fit()                # '종속 변수 ~ 독립 변수'
 print(ols_model.summary())`;
 
-const c8 = `# 교과서 스스로 실습: 같은 관계를 머신러닝 회귀로 만들어 견주기(2012년까지 학습, 2013~2022년 시험)
+const c9 = `# 심화 ④(교과서 스스로 실습): 같은 관계를 머신러닝 회귀로 만들어 견주기
+from sklearn.model_selection import train_test_split
 from sklearn.metrics import r2_score
-years = t.index.astype(int)
-ml = LinearRegression().fit(t[years <= 2012][['ln_M2']], t[years <= 2012]['ln_GDPd'])
-pred = ml.predict(t[years >= 2013][['ln_M2']])
+X_train, X_test, y_train, y_test = train_test_split(df[['ln_M2']], df['ln_GDPd'], test_size=0.3, random_state=1234)
+ml = LinearRegression().fit(X_train, y_train)
 print('ols 기울기', round(ols_model.params['ln_M2'], 3), ' 머신러닝 기울기', round(ml.coef_[0], 3))
-print('시험 기간 R²', round(r2_score(t[years >= 2013]['ln_GDPd'], pred), 3))`;
+print('테스트 R²', round(r2_score(y_test, ml.predict(X_test)), 3))`;
+
+const c10 = `# 도전: 2012년까지의 관계로 2013~2025년을 예측하면?(시간 순서로 나누기)
+yr = df.index
+ml2 = LinearRegression().fit(df[yr <= 2012][['ln_M2']], df[yr <= 2012]['ln_GDPd'])
+pred = np.exp(ml2.predict(df[yr >= 2013][['ln_M2']]))           # 로그를 되돌려 원래 단위로
+result = pd.DataFrame({'실제': df[yr >= 2013]['GDP_deflator'], '예측': pred.round(1)})
+print(result)
+print('MAE', round((result['실제'] - result['예측']).abs().mean(), 1))`;
 
 const c5 = `# 연습: 데이터랜드(가상)로 같은 과정 해 보기
 v = pd.read_csv('https://riverstone913.github.io/ds-site/data/cpi_virtual.csv')
@@ -158,30 +178,7 @@ for feat in ['연도', '지난해지수']:
     </Short>
   </Activity>
 
-  <h2 id="textbook">5. 교과서 예시: 통화량과 물가</h2>
-  <p>교과서는 한국은행 경제통계시스템(ECOS, ecos.bok.or.kr)에서 <strong>통화량(M2)</strong>과 <strong>GDP 디플레이터</strong>를 내려받아 "돈의 양이 늘면 물가가 오른다"는 <strong>화폐 수량설</strong>을 회귀 분석으로 확인해요. 여기서는 ECOS 파일과 똑같은 모양으로 만든 <strong>가상 나라 데이터랜드</strong>의 1960~2022년 값으로 같은 과정을 따라 해요. 시간이 모자라면 과제로 해도 좋아요.</p>
-  <Callout type="warn" title="가상 데이터예요">
-    <p>ecos_virtual.csv의 값은 수업을 위해 지어낸 것이에요. 실제 우리나라 통화량이나 GDP 디플레이터가 아니에요. 실제 값은 ECOS에서 '광의통화(M2)'와 'GDP 디플레이터'를 찾아 내려받을 수 있어요.</p>
-  </Callout>
-  <Activity title="ECOS 모양 데이터로 통계적 회귀와 머신러닝 회귀 견주기" time="약 15분" kind="실습">
-    <CodeBox title="행과 열 바꾸기와 수로 바꾸기" code={c6} />
-    <Quiz q="내려받은 파일에서 1,000이 넘는 값만 글자(문자열)로 읽혔어요. 까닭은?" options={['값이 틀려서', '341,150.8처럼 천 단위 쉼표가 들어 있어 판다스가 수로 읽지 못해서', '연도가 너무 많아서']} answer={1}>
-      쉼표를 지운(replace) 뒤 실수(float)로 바꿔요. 교과서도 같은 문제를 같은 방법으로 풀어요. 실제 공공 데이터에서 자주 만나는 전처리예요.
-    </Quiz>
-    <CodeBox title="로그 변환과 ols 회귀" code={c7} />
-    <Short q="ols 결과의 R-squared를 소수 셋째 자리까지 적어요." answer="0.997" hints={['summary 표 오른쪽 위에 있어요.']}>
-      <p slot="explain">약 0.997이에요. 로그로 바꾼 두 값은 거의 직선 관계예요. 로그로 바꾸기 전 M2와 GDP 디플레이터는 휘어진 모양이라 직선 하나로는 잘 맞지 않았어요.</p>
-    </Short>
-    <Quiz q="ln_M2의 coef가 약 0.386이에요. 알맞은 해석은?" options={['통화량이 1 늘면 물가가 0.386 오른다', '두 값 모두 로그이므로, 통화량이 1% 늘 때 GDP 디플레이터가 평균 약 0.39% 오르는 관계다', '통화량과 물가는 관계가 없다']} answer={1}>
-      로그끼리의 회귀 계수는 "몇 % 늘면 몇 % 늘어나나"로 읽어요. 이 관계가 있다고 해서 통화량만이 물가의 원인이라고 할 수는 없어요(상관과 인과).
-    </Quiz>
-    <CodeBox title="머신러닝 회귀로 견주기" code={c8} />
-    <Short q="머신러닝 회귀의 시험 기간 R²를 소수 셋째 자리까지 적어요." answer="0.916" hints={['마지막 줄이에요.']}>
-      <p slot="explain">약 0.916이에요. 기울기는 ols 0.386, 머신러닝 0.384로 거의 같아요. 통계적 회귀는 전체 데이터로 관계를 <strong>설명</strong>하고(R² 0.997), 머신러닝 회귀는 학습하지 않은 기간을 <strong>예측</strong>해 성능을 확인해요. 그래서 처음 보는 기간에서는 R²가 조금 낮아요.</p>
-    </Short>
-  </Activity>
-
-  <h2 id="share">6. 일반화와 공유: 경제 성장 다시 보기</h2>
+  <h2 id="share">5. 일반화와 공유: 경제 성장 다시 보기</h2>
   <p>1차시에서 2024년 명목 GDP는 약 6.2% 늘었지만 실질 성장률은 2.0%였어요. 물가 예측은 "내년에 경제가 정말 얼마나 자랄지"를 따질 때 명목 숫자에서 물가 몫을 덜어 내는 데 쓰여요.</p>
   <Callout type="think" title="소비자물가만으로는 부족해요">
     <p>2024년 소비자물가상승률은 2.3%였어요. 6.2%에서 2.3%를 빼면 약 3.9%인데, 실제 실질 성장률은 2.0%였어요. GDP에는 가계가 사는 물건뿐 아니라 기업의 설비, 수출품 같은 것도 들어 있어서, GDP 전체의 값 변화는 소비자물가와 달라요(이것을 재는 지수를 GDP 디플레이터라고 해요). 우리 모델은 경제 성장을 해석하는 <strong>한 조각</strong>이라는 것을 기억해요.</p>
@@ -193,5 +190,44 @@ for feat in ['연도', '지난해지수']:
   <Fill q="빈칸을 채워 오늘 배운 것을 정리해 보세요.">
     <p>시간에 따라 쌓인 데이터는 과거로 학습하고 그 뒤 기간으로 <Blank answer="시험|평가|테스트" label="첫째 빈칸" hint="모델을 확인하는 데이터를 무엇이라고 했나요?" auto={false} />해요. 지난해 지수로 올해 지수를 예측한 모델 <Blank answer="B" label="둘째 빈칸" hint="알파벳 한 글자예요." auto={false} />가 시험 기간과 2026년 실제 값 모두에서 오차가 더 작았어요.</p>
   </Fill>
+  <h2 id="advanced">심화 활동: 교과서 따라 하기(통화량과 물가)</h2>
+  <p>교과서(186~195쪽)는 한국은행 경제통계시스템(ECOS, ecos.bok.or.kr)에서 <strong>통화량(M2)</strong>과 <strong>GDP 디플레이터</strong>를 내려받아, "돈의 양이 늘면 물가가 오른다"는 <strong>화폐 수량설</strong>을 회귀 분석으로 확인해요. 여기서는 ECOS에서 실제로 내려받은 파일로 같은 과정을 따라 해요. 수업 시간이 모자라면 과제나 먼저 끝낸 학생의 도전 활동으로 해요.</p>
+  <Callout title="쓰는 실제 데이터(한국은행 ECOS, 2026-12-23 내려받음)">
+    <ul>
+      <li>ecos_m2_old.csv: 1.7.3.3.2. M2 기관별구성내역(말잔), 연간 1960~2003년(구지표, 2003년까지만 작성됨), 단위 십억 원</li>
+      <li>ecos_m2_new.csv: 1.1.3.1.4. M2 상품별 구성내역(말잔, 원계열), 연간 2003~2025년(신지표), 단위 십억 원</li>
+      <li>ecos_gdp_deflator.csv: 2.1.2.4.1. 경제활동별 국내총생산 디플레이터 중 국내총생산(시장가격), 연간 1953~2025년, 2020=100</li>
+    </ul>
+    <p>교과서는 2015=100 기준, 1960~2022년 자료를 썼어요. 기준 연도와 기간이 달라서 결과 숫자가 교과서와 조금 달라요.</p>
+  </Callout>
+  <Activity title="실제 ECOS 데이터로 통계적 회귀와 머신러닝 회귀 견주기" time="약 20분" kind="심화">
+    <CodeBox title="세 파일 불러와 행과 열 바꾸기" code={c6} />
+    <Quiz q="GDP 디플레이터 파일의 마지막 열 이름이 '2025 p)'예요. p)는 무슨 뜻일까요?" options={['2025년 값이 틀렸다는 표시', '아직 확정되지 않은 잠정치(preliminary)라서 나중에 고쳐질 수 있다는 표시', '퍼센트(%) 단위라는 표시']} answer={1}>
+      통계 기관은 최근 값을 먼저 잠정치로 발표하고 나중에 확정해요. 분석 결과를 말할 때 "2025년 값은 잠정치"라고 밝혀 두면 좋아요. 코드에서는 앞 네 글자만 잘라 연도로 썼어요.
+    </Quiz>
+    <CodeBox title="기준이 다른 두 M2 이어 붙이기" code={c7} />
+    <Short q="연결 비율을 소수 둘째 자리까지 적어요." answer="0.94" hints={['출력의 "연결 비율" 값(0.9427)을 반올림해요.']}>
+      <p slot="explain">약 0.94예요. 2003년 한 해를 신지표는 구지표의 94% 정도로 세었어요. 통화량을 세는 범위가 바뀌었기 때문이에요. 이 비율을 곱하지 않고 그냥 이어 붙이면 2003년 통화량 증가율이 −2.9%로 나와 통화량이 줄어든 것처럼 보여요. 비율로 맞추면 2.98%로 구지표 자체의 증가율과 같아져요.</p>
+    </Short>
+    <CodeBox title="로그 변환과 ols 회귀" code={c8} />
+    <Short q="ols 결과의 R-squared를 소수 셋째 자리까지 적어요." answer="0.981" hints={['summary 표 오른쪽 위에 있어요.']}>
+      <p slot="explain">0.981로 교과서와 같아요. ln_M2의 coef는 약 0.399로 교과서(0.4016)와 거의 같아요. 로그로 바꾸기 전에는 산점도가 휘어져 있었지만, 로그로 바꾼 두 값은 거의 직선 관계예요.</p>
+    </Short>
+    <Quiz q="ln_M2의 coef가 약 0.40이에요. 알맞은 해석은?" options={['통화량이 1조 원 늘면 물가가 0.40 오른다', '두 값 모두 로그이므로, 통화량이 1% 늘 때 GDP 디플레이터가 평균 약 0.4% 오르는 관계다', '통화량과 물가는 관계가 없다']} answer={1}>
+      로그끼리의 회귀 계수는 "몇 % 늘면 몇 % 늘어나나"로 읽어요. 이 관계가 있다고 해서 통화량만이 물가의 원인이라고 할 수는 없어요(상관과 인과).
+    </Quiz>
+    <CodeBox title="머신러닝 회귀로 견주기" code={c9} />
+    <Short q="머신러닝 회귀의 테스트 R²를 소수 셋째 자리까지 적어요." answer="0.967" hints={['마지막 줄이에요.']}>
+      <p slot="explain">약 0.967이에요. 기울기는 ols 0.399, 머신러닝 0.405로 거의 같아요. 통계적 회귀는 전체 데이터로 관계를 <strong>설명</strong>하고, 머신러닝 회귀는 학습에 쓰지 않은 해로 <strong>예측력</strong>을 확인해요.</p>
+    </Short>
+    <CodeBox title="도전: 시간 순서로 나누어 예측하기" code={c10} />
+    <Quiz q="1960~2012년의 관계로 2025년 GDP 디플레이터를 예측하니 약 161.5인데, 실제(잠정치)는 115.1이었어요(MAE 약 37.4). 알맞은 해석은?" options={['계산이 틀렸다', '무작위로 나눌 때는 잘 맞았지만, 최근에는 통화량이 늘어도 물가가 예전만큼 오르지 않아 과거의 관계로 미래를 예측하면 크게 빗나간다', '통화량과 물가는 원래 관계가 없다']} answer={1}>
+      무작위로 나누면 학습 데이터에 시험 기간 앞뒤 해가 섞여 있어 성능이 좋게 나와요. 시간 순서로 나누면 관계가 바뀐 것이 드러나요. 2000년 이후만으로 ols를 하면 기울기가 약 0.26으로 작아져요. 경제 구조와 정책이 바뀌면 데이터 속 관계도 바뀌어요. 그래서 모델은 계속 새 데이터로 확인해야 해요.
+    </Quiz>
+    <Memo id="d21p3-advanced" label="교과서와 내 결과를 견주고, 과거 데이터로 만든 모델을 미래 예측에 쓸 때 조심할 점을 적어요." rows={5} placeholder={`교과서 결과(R², 기울기)와 내 결과:
+무작위로 나눌 때와 시간 순서로 나눌 때의 차이:
+조심할 점: `} />
+  </Activity>
+
   <p>다음 소단원에서는 지역별 대기 오염 배출량 데이터로 비슷한 지역끼리 묶는 군집 분석을 해요.</p>
 </Lesson>
