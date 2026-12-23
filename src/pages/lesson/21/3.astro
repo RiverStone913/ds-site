@@ -63,6 +63,38 @@ print(len(m2026), '달의 평균', round(real2026, 2))
 print('모델 A 오차', round(abs(a2026 - real2026), 2))
 print('모델 B 오차', round(abs(b2026 - real2026), 2))`;
 
+const c6 = `# 교과서 예시 ①: 한국은행 ECOS에서 내려받은 모양 그대로(여기서는 가상 나라 데이터랜드)
+import numpy as np
+E = pd.read_csv('https://riverstone913.github.io/ds-site/data/ecos_virtual.csv')
+print(E.iloc[:, :7])
+
+t = E.transpose()                    # 행과 열 바꾸기: 연도가 행이 돼요
+t.columns = t.iloc[1]                # 항목명1 줄을 열 이름으로
+t = t.drop(t.index[0:4])             # 통계표·항목명1·단위·변환 줄 빼기
+t = t.rename(columns={'M2(광의통화, 말잔)': 'M2', 'GDP 디플레이터': 'GDP_deflator', '(등락률)': 'GDPd_growth'})
+for c in t.columns:                  # '341,150.8'처럼 쉼표 있는 글자를 수로
+    t[c] = t[c].astype(str).str.replace(',', '').astype(float)
+t['M2_growth'] = t['M2'].pct_change() * 100   # 통화량 증가율(%)
+t.tail()`;
+
+const c7 = `# 교과서 예시 ②: 산점도 → 로그로 바꾸기 → 통계적 회귀(ols)
+t.plot.scatter(x='M2', y='GDP_deflator'); plt.show()      # 휘어진 모양
+t['ln_M2'] = np.log(t['M2'])
+t['ln_GDPd'] = np.log(t['GDP_deflator'])
+t.plot.scatter(x='ln_M2', y='ln_GDPd'); plt.show()        # 거의 직선
+
+from statsmodels.formula.api import ols
+ols_model = ols('ln_GDPd ~ ln_M2', data=t).fit()        # '종속 변수 ~ 독립 변수'
+print(ols_model.summary())`;
+
+const c8 = `# 교과서 스스로 실습: 같은 관계를 머신러닝 회귀로 만들어 견주기(2012년까지 학습, 2013~2022년 시험)
+from sklearn.metrics import r2_score
+years = t.index.astype(int)
+ml = LinearRegression().fit(t[years <= 2012][['ln_M2']], t[years <= 2012]['ln_GDPd'])
+pred = ml.predict(t[years >= 2013][['ln_M2']])
+print('ols 기울기', round(ols_model.params['ln_M2'], 3), ' 머신러닝 기울기', round(ml.coef_[0], 3))
+print('시험 기간 R²', round(r2_score(t[years >= 2013]['ln_GDPd'], pred), 3))`;
+
 const c5 = `# 연습: 데이터랜드(가상)로 같은 과정 해 보기
 v = pd.read_csv('https://riverstone913.github.io/ds-site/data/cpi_virtual.csv')
 vt = v.set_index('항목').T
@@ -126,7 +158,30 @@ for feat in ['연도', '지난해지수']:
     </Short>
   </Activity>
 
-  <h2 id="share">5. 일반화와 공유: 경제 성장 다시 보기</h2>
+  <h2 id="textbook">5. 교과서 예시: 통화량과 물가</h2>
+  <p>교과서는 한국은행 경제통계시스템(ECOS, ecos.bok.or.kr)에서 <strong>통화량(M2)</strong>과 <strong>GDP 디플레이터</strong>를 내려받아 "돈의 양이 늘면 물가가 오른다"는 <strong>화폐 수량설</strong>을 회귀 분석으로 확인해요. 여기서는 ECOS 파일과 똑같은 모양으로 만든 <strong>가상 나라 데이터랜드</strong>의 1960~2022년 값으로 같은 과정을 따라 해요. 시간이 모자라면 과제로 해도 좋아요.</p>
+  <Callout type="warn" title="가상 데이터예요">
+    <p>ecos_virtual.csv의 값은 수업을 위해 지어낸 것이에요. 실제 우리나라 통화량이나 GDP 디플레이터가 아니에요. 실제 값은 ECOS에서 '광의통화(M2)'와 'GDP 디플레이터'를 찾아 내려받을 수 있어요.</p>
+  </Callout>
+  <Activity title="ECOS 모양 데이터로 통계적 회귀와 머신러닝 회귀 견주기" time="약 15분" kind="실습">
+    <CodeBox title="행과 열 바꾸기와 수로 바꾸기" code={c6} />
+    <Quiz q="내려받은 파일에서 1,000이 넘는 값만 글자(문자열)로 읽혔어요. 까닭은?" options={['값이 틀려서', '341,150.8처럼 천 단위 쉼표가 들어 있어 판다스가 수로 읽지 못해서', '연도가 너무 많아서']} answer={1}>
+      쉼표를 지운(replace) 뒤 실수(float)로 바꿔요. 교과서도 같은 문제를 같은 방법으로 풀어요. 실제 공공 데이터에서 자주 만나는 전처리예요.
+    </Quiz>
+    <CodeBox title="로그 변환과 ols 회귀" code={c7} />
+    <Short q="ols 결과의 R-squared를 소수 셋째 자리까지 적어요." answer="0.997" hints={['summary 표 오른쪽 위에 있어요.']}>
+      <p slot="explain">약 0.997이에요. 로그로 바꾼 두 값은 거의 직선 관계예요. 로그로 바꾸기 전 M2와 GDP 디플레이터는 휘어진 모양이라 직선 하나로는 잘 맞지 않았어요.</p>
+    </Short>
+    <Quiz q="ln_M2의 coef가 약 0.386이에요. 알맞은 해석은?" options={['통화량이 1 늘면 물가가 0.386 오른다', '두 값 모두 로그이므로, 통화량이 1% 늘 때 GDP 디플레이터가 평균 약 0.39% 오르는 관계다', '통화량과 물가는 관계가 없다']} answer={1}>
+      로그끼리의 회귀 계수는 "몇 % 늘면 몇 % 늘어나나"로 읽어요. 이 관계가 있다고 해서 통화량만이 물가의 원인이라고 할 수는 없어요(상관과 인과).
+    </Quiz>
+    <CodeBox title="머신러닝 회귀로 견주기" code={c8} />
+    <Short q="머신러닝 회귀의 시험 기간 R²를 소수 셋째 자리까지 적어요." answer="0.916" hints={['마지막 줄이에요.']}>
+      <p slot="explain">약 0.916이에요. 기울기는 ols 0.386, 머신러닝 0.384로 거의 같아요. 통계적 회귀는 전체 데이터로 관계를 <strong>설명</strong>하고(R² 0.997), 머신러닝 회귀는 학습하지 않은 기간을 <strong>예측</strong>해 성능을 확인해요. 그래서 처음 보는 기간에서는 R²가 조금 낮아요.</p>
+    </Short>
+  </Activity>
+
+  <h2 id="share">6. 일반화와 공유: 경제 성장 다시 보기</h2>
   <p>1차시에서 2024년 명목 GDP는 약 6.2% 늘었지만 실질 성장률은 2.0%였어요. 물가 예측은 "내년에 경제가 정말 얼마나 자랄지"를 따질 때 명목 숫자에서 물가 몫을 덜어 내는 데 쓰여요.</p>
   <Callout type="think" title="소비자물가만으로는 부족해요">
     <p>2024년 소비자물가상승률은 2.3%였어요. 6.2%에서 2.3%를 빼면 약 3.9%인데, 실제 실질 성장률은 2.0%였어요. GDP에는 가계가 사는 물건뿐 아니라 기업의 설비, 수출품 같은 것도 들어 있어서, GDP 전체의 값 변화는 소비자물가와 달라요(이것을 재는 지수를 GDP 디플레이터라고 해요). 우리 모델은 경제 성장을 해석하는 <strong>한 조각</strong>이라는 것을 기억해요.</p>
