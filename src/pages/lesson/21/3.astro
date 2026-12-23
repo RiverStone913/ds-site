@@ -1,0 +1,142 @@
+---
+import Lesson from '../../../layouts/Lesson.astro';
+import Callout from '../../../components/Callout.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Short from '../../../components/Short.astro';
+import Fill from '../../../components/Fill.astro';
+import Blank from '../../../components/Blank.astro';
+import Memo from '../../../components/Memo.astro';
+import Activity from '../../../components/Activity.astro';
+import CodeBox from '../../../components/CodeBox.astro';
+
+const goals = [
+  '같은 문제를 두 가지 회귀 모델로 풀고 평가 지표로 견줄 수 있다.',
+  '모델의 예측을 실제로 발표된 값과 견주어 모델의 쓸모와 한계를 판단할 수 있다.',
+  '물가 예측 결과를 경제 성장 해석에 활용하는 방안을 제안할 수 있다.',
+];
+
+const c0 = `import pandas as pd
+import matplotlib.pyplot as plt
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import mean_absolute_error
+
+cpi = pd.read_csv('https://riverstone913.github.io/ds-site/data/cpi_real.csv')
+t = cpi.set_index('항목').T                 # 행과 열 바꾸기: 연도가 행이 돼요
+t.index = t.index.astype(int)
+t = t.rename(columns={'소비자물가 총지수(2025=100)': '총지수'})
+t['지난해지수'] = t['총지수'].shift(1)       # 한 칸 아래로 밀기 = 지난해 값
+data = t[['총지수', '지난해지수']].dropna().reset_index(names='연도')
+data`;
+
+const c1 = `# 2016~2022년으로 학습하고, 2023~2025년으로 시험해요(시간 순서대로 나누기)
+train = data[data['연도'] <= 2022]
+test = data[data['연도'] >= 2023]
+
+modelA = LinearRegression().fit(train[['연도']], train['총지수'])        # 모델 A: 연도 → 총지수
+modelB = LinearRegression().fit(train[['지난해지수']], train['총지수'])  # 모델 B: 지난해 지수 → 올해 지수
+
+predA = modelA.predict(test[['연도']])
+predB = modelB.predict(test[['지난해지수']])
+print('실제    ', test['총지수'].values)
+print('모델 A  ', predA.round(2), ' MAE', round(mean_absolute_error(test['총지수'], predA), 2))
+print('모델 B  ', predB.round(2), ' MAE', round(mean_absolute_error(test['총지수'], predB), 2))`;
+
+const c2 = `plt.plot(data['연도'], data['총지수'], marker='o', label='실제')
+plt.plot(test['연도'], predA, marker='s', label='모델 A(연도)')
+plt.plot(test['연도'], predB, marker='^', label='모델 B(지난해 지수)')
+plt.axvline(2022.5, color='gray', linestyle=':')
+plt.legend(); plt.title('시험 기간(2023~2025)의 예측'); plt.show()`;
+
+const c3 = `# 2016~2025년 전부로 다시 학습해서 2026년 예측하기
+modelA = LinearRegression().fit(data[['연도']], data['총지수'])
+modelB = LinearRegression().fit(data[['지난해지수']], data['총지수'])
+a2026 = modelA.predict(pd.DataFrame({'연도': [2026]}))[0]
+b2026 = modelB.predict(pd.DataFrame({'지난해지수': [100.0]}))[0]
+print('모델 A의 2026년 예측', round(a2026, 2))
+print('모델 B의 2026년 예측', round(b2026, 2))`;
+
+const c4 = `# 채점: 실제로 발표된 2026년 월별 소비자물가지수(2025=100)
+month = pd.read_csv('https://riverstone913.github.io/ds-site/data/cpi_2026_monthly.csv', dtype={'시점': str})
+m2026 = month[month['시점'].str.startswith('2026')]
+real2026 = m2026['지수'].mean()
+print(len(m2026), '달의 평균', round(real2026, 2))
+print('모델 A 오차', round(abs(a2026 - real2026), 2))
+print('모델 B 오차', round(abs(b2026 - real2026), 2))`;
+
+const c5 = `# 연습: 데이터랜드(가상)로 같은 과정 해 보기
+v = pd.read_csv('https://riverstone913.github.io/ds-site/data/cpi_virtual.csv')
+vt = v.set_index('항목').T
+vt.index = vt.index.astype(int)
+vt = vt.rename(columns={'총지수(2025=100)': '총지수'})
+vt['총지수'] = vt['총지수'].interpolate()      # 2013년 빈칸 채우기(2차시)
+vt['지난해지수'] = vt['총지수'].shift(1)
+vd = vt[['총지수', '지난해지수']].dropna().reset_index(names='연도')
+
+vtrain, vtest = vd[vd['연도'] <= 2020], vd[vd['연도'] >= 2021]
+for feat in ['연도', '지난해지수']:
+    m = LinearRegression().fit(vtrain[[feat]], vtrain['총지수'])
+    p = m.predict(vtest[[feat]])
+    print(feat, p.round(1), ' MAE', round(mean_absolute_error(vtest['총지수'], p), 2))`;
+---
+<Lesson day={21} period={3} goals={goals}>
+  <h2 id="open">생각 열기</h2>
+  <p>내년 물가를 짐작하는 방법은 여러 가지예요. "해마다 일정하게 오른다"고 볼 수도 있고, "올해 수준에서 조금 더 오른다"고 볼 수도 있어요. 오늘은 이 두 생각을 각각 회귀 모델로 만들어 견줘요.</p>
+  <ul>
+    <li><strong>모델 A</strong>: 연도 → 총지수. 2016~2025년 전체를 가로지르는 직선 하나로 예측해요.</li>
+    <li><strong>모델 B</strong>: 지난해 총지수 → 올해 총지수. 바로 앞 해의 수준에서 출발해 예측해요.</li>
+  </ul>
+
+  <h2 id="prep">1. 모델에 넣을 표 만들기</h2>
+  <Activity title="지난해 값을 속성으로 만들기" time="약 10분" kind="실습">
+    <CodeBox title="불러오기와 속성 만들기" code={c0} />
+    <Quiz q="data 표에 2015년이 없는 까닭은?" options={['2015년 값이 틀려서', '2015년의 지난해(2014년) 값이 이 데이터에 없어 지난해지수가 빈칸이 되므로 dropna로 뺐다', '2015년이 기준 연도라서']} answer={1}>
+      shift(1)로 한 칸씩 밀면 맨 앞 해는 짝이 없어 빈칸이 돼요. 그래서 학습에 쓰는 해는 2016~2025년 10개예요.
+    </Quiz>
+  </Activity>
+
+  <h2 id="compare">2. 두 모델 견주기</h2>
+  <Activity title="시간 순서대로 나누어 평가하기" time="약 15분" kind="실습">
+    <Callout type="warn" title="시간 데이터는 무작위로 섞어 나누지 않아요">
+      <p>미래를 예측하는 모델은 과거로 학습하고 그 뒤의 기간으로 시험해야 해요. 무작위로 섞으면 2024년 값을 보고 2023년을 맞히는 꼴이 되어 성능이 부풀려져요.</p>
+    </Callout>
+    <CodeBox title="모델 A와 모델 B" code={c1} />
+    <Short q="시험 기간에 MAE가 더 작은 모델은 A와 B 가운데 무엇인가요?" answer="B|모델 B|모델B" hints={['출력의 MAE 두 값(4.68, 3.37)을 견줘요.']}>
+      <p slot="explain">모델 B예요(MAE 약 3.37). 모델 A는 약 4.68이에요. 둘 다 실제보다 낮게 예측했어요. 2022년부터 물가가 빨리 올랐는데, 학습한 해에는 그런 흐름이 거의 없었기 때문이에요.</p>
+    </Short>
+    <CodeBox title="그래프로 견주기" code={c2} />
+  </Activity>
+
+  <h2 id="predict">3. 2026년 예측하고 채점하기</h2>
+  <Activity title="실제 발표값으로 채점하기" time="약 10분" kind="실습">
+    <CodeBox title="2026년 예측" code={c3} />
+    <CodeBox title="실제 2026년 값과 견주기" code={c4} />
+    <Short q="실제 2026년(1~11월) 평균 지수와의 오차가 더 작은 모델은? 그 오차도 소수 둘째 자리까지 적어요. 예: A 1.23" answer="B 0.49|모델 B 0.49|B0.49|B 0.48|모델 B 0.48" hints={['모델 A 오차와 모델 B 오차를 견줘요.']}>
+      <p slot="explain">모델 B, 오차 약 0.49예요. 모델 B는 103.13, 실제 1~11월 평균은 102.65였어요. 모델 A는 100.83으로 약 1.82 낮았어요. 직선 하나는 10년 동안의 <strong>평균적인 흐름</strong>을 따라가서, 최근 몇 년 사이 높아진 물가 수준을 따라잡지 못했어요.</p>
+    </Short>
+    <Quiz q="이 결과로 내릴 수 있는 결론으로 가장 알맞은 것은?" options={['모델 B는 앞으로도 언제나 정확하다', '학습한 해가 10개뿐이고 2026년도 아직 12월이 남아 있으므로, 모델 B가 이번에 더 잘 맞았다는 정도로 조심스럽게 말해야 한다', '모델 A는 쓸모가 없으니 버린다']} answer={1}>
+      데이터가 적을수록 결과는 우연에 크게 흔들려요. 모델 A도 "10년 동안 해마다 평균 얼마나 올랐나"를 설명하는 데는 쓸모가 있어요. 목적에 따라 모델을 고르고, 결과는 근거의 크기만큼만 말해요.
+    </Quiz>
+  </Activity>
+
+  <h2 id="virtual">4. 가상 데이터로 다시 해 보기</h2>
+  <Activity title="데이터랜드에서도 같은 결과가 나올까?" time="약 5분" kind="실습">
+    <CodeBox title="데이터랜드로 두 모델 견주기" code={c5} />
+    <Short q="데이터랜드에서 모델 B(지난해지수)의 MAE를 소수 둘째 자리까지 적어요." answer="1.32" hints={['둘째 줄의 MAE예요.']}>
+      <p slot="explain">약 1.32로, 모델 A(약 4.10)보다 작아요. 데이터랜드도 2022년에 물가가 갑자기 뛰도록 만들었기 때문에 같은 일이 일어났어요. 가상 데이터는 규칙을 알고 있어서 "왜 이런 결과가 나왔는지" 확인하기 좋아요.</p>
+    </Short>
+  </Activity>
+
+  <h2 id="share">5. 일반화와 공유: 경제 성장 다시 보기</h2>
+  <p>1차시에서 2024년 명목 GDP는 약 6.2% 늘었지만 실질 성장률은 2.0%였어요. 물가 예측은 "내년에 경제가 정말 얼마나 자랄지"를 따질 때 명목 숫자에서 물가 몫을 덜어 내는 데 쓰여요.</p>
+  <Callout type="think" title="소비자물가만으로는 부족해요">
+    <p>2024년 소비자물가상승률은 2.3%였어요. 6.2%에서 2.3%를 빼면 약 3.9%인데, 실제 실질 성장률은 2.0%였어요. GDP에는 가계가 사는 물건뿐 아니라 기업의 설비, 수출품 같은 것도 들어 있어서, GDP 전체의 값 변화는 소비자물가와 달라요(이것을 재는 지수를 GDP 디플레이터라고 해요). 우리 모델은 경제 성장을 해석하는 <strong>한 조각</strong>이라는 것을 기억해요.</p>
+  </Callout>
+  <Memo id="d21p3-share" label="이 물가 예측 모델을 누가 어디에 쓸 수 있을지, 그리고 쓸 때 조심할 점을 적어요." rows={5} placeholder={`누가, 어디에:
+조심할 점(예: 데이터의 양, 갑작스러운 사건, 기준 연도): `} />
+
+  <h2 id="wrap">정리</h2>
+  <Fill q="빈칸을 채워 오늘 배운 것을 정리해 보세요.">
+    <p>시간에 따라 쌓인 데이터는 과거로 학습하고 그 뒤 기간으로 <Blank answer="시험|평가|테스트" label="첫째 빈칸" hint="모델을 확인하는 데이터를 무엇이라고 했나요?" auto={false} />해요. 지난해 지수로 올해 지수를 예측한 모델 <Blank answer="B" label="둘째 빈칸" hint="알파벳 한 글자예요." auto={false} />가 시험 기간과 2026년 실제 값 모두에서 오차가 더 작았어요.</p>
+  </Fill>
+  <p>다음 소단원에서는 지역별 대기 오염 배출량 데이터로 비슷한 지역끼리 묶는 군집 분석을 해요.</p>
+</Lesson>

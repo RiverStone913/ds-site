@@ -1,0 +1,125 @@
+---
+import Lesson from '../../../layouts/Lesson.astro';
+import Callout from '../../../components/Callout.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Short from '../../../components/Short.astro';
+import Fill from '../../../components/Fill.astro';
+import Blank from '../../../components/Blank.astro';
+import Memo from '../../../components/Memo.astro';
+import Activity from '../../../components/Activity.astro';
+import CodeBox from '../../../components/CodeBox.astro';
+
+const goals = [
+  '공공 데이터의 열 구성을 읽고 데이터로 답할 수 있는 탐색 질문을 만들 수 있다.',
+  '그룹별 합계와 비율로 지역과 배출원의 특징을 탐색할 수 있다.',
+  '가상 데이터에서 익힌 방법을 실제 공공 데이터에 적용할 수 있다.',
+];
+
+const c0 = `!pip install koreanize-matplotlib -q
+import koreanize_matplotlib
+import pandas as pd
+import matplotlib.pyplot as plt
+
+# 공공데이터포털 CSV는 한글 인코딩이 cp949인 경우가 많아요. 두 가지를 차례로 시도해요.
+def 불러오기(주소):
+    for 인코딩 in ['utf-8-sig', 'cp949']:
+        try:
+            return pd.read_csv(주소, encoding=인코딩)
+        except UnicodeDecodeError:
+            pass
+
+air = 불러오기('https://riverstone913.github.io/ds-site/data/air_virtual.csv')   # 가상 데이터
+print(air.shape)
+air.head()`;
+
+const c1 = `P = list(air.columns[7:])          # 8번째 열부터 오염 물질 9가지
+air[P] = air[P].apply(lambda s: pd.to_numeric(s.astype(str).str.replace(',', ''), errors='coerce'))
+print(P)
+print('시도 수:', air['시도'].nunique())
+print('배출원대분류:', air['배출원대분류'].unique())`;
+
+const c2 = `# 시도별 합계(톤/년)
+sido = air.groupby('시도')[P].sum()
+sido.round(0)`;
+
+const c3 = `# 물질 하나를 골라 시도별 막대그래프
+물질 = '암모니아(NH3)'          # ← 다른 물질 이름으로 바꿔 보세요
+sido[물질].sort_values().plot(kind='barh', figsize=(6, 5))
+plt.title(f'시도별 {물질} 배출량(톤/년)'); plt.show()`;
+
+const c4 = `# 질소산화물은 어디서 나올까? 배출원대분류별 비중(%)
+nox = air.groupby('배출원대분류')['질소산화물(NOx)'].sum()
+(nox / nox.sum() * 100).sort_values(ascending=False).round(1)`;
+
+const c5 = `# 실제 데이터: 선생님이 올려 둔 공공데이터포털 파일
+real = 불러오기('https://riverstone913.github.io/ds-site/data/air_real.csv')
+RP = list(real.columns[7:])
+real[RP] = real[RP].apply(lambda s: pd.to_numeric(s.astype(str).str.replace(',', ''), errors='coerce'))
+print(real.shape)
+print(RP)
+print(real['시도'].unique())        # '합계' 같은 줄이 섞여 있지 않은지 먼저 봐요
+real_sido = real.groupby('시도')[RP].sum()
+real_sido.round(0)`;
+---
+<Lesson day={22} period={1} goals={goals}>
+  <h2 id="open">생각 열기</h2>
+  <p>미세먼지가 심한 날, 그 먼지는 어디서 왔을까요? 지역마다 공장, 자동차, 농사처럼 오염 물질이 나오는 곳(배출원)이 달라요. 이번 소단원에서는 지역별 대기 오염 물질 배출량을 탐색하고, 배출 모양이 비슷한 지역끼리 묶어 봐요.</p>
+
+  <h2 id="data">1. 데이터 수집과 구조 읽기</h2>
+  <p>국가미세먼지정보센터는 해마다 전국의 대기 오염 물질 배출량을 조사해 <strong>공공데이터포털</strong>(data.go.kr)에 올려요. 데이터 이름은 「국가미세먼지정보센터_국가 대기오염물질 배출량 통계」이고, 이용 허락 범위에 제한이 없어 수업에 자유롭게 쓸 수 있어요.</p>
+  <Callout title="실제 파일의 모양(2023년 자료 기준)">
+    <p>CSV 한 파일에 약 4만 7천 행, 16열이 있어요. 앞의 7열은 <strong>시도, 시군구, 배출원대분류, 배출원중분류, 배출원소분류, 연료대분류, 연료소분류</strong>이고, 뒤의 9열은 물질별 배출량(톤/년)이에요: 일산화탄소(CO), 질소산화물(NOx), 황산화물(SOx), 총 부유입자(TSP), 미세먼지(PM-10), 초미세먼지(PM-2.5), 휘발성유기화합물(VOC), 암모니아(NH3), 블랙카본(BC).</p>
+  </Callout>
+  <p>파일이 크니 먼저 같은 16열로 만든 <strong>가상 데이터</strong>(air_virtual.csv)로 방법을 익힌 뒤, 실제 데이터에 똑같이 적용해요.</p>
+  <Callout type="warn" title="가상 데이터에 대하여">
+    <p>air_virtual.csv의 지역 15곳(가람시, 나래시 …)과 배출량은 모두 <strong>지어낸 것</strong>이에요. 실제 지역이나 실제 통계가 아니에요.</p>
+  </Callout>
+
+  <Activity title="가상 데이터로 구조 익히기" time="약 15분" kind="실습">
+    <CodeBox title="준비와 불러오기" code={c0} />
+    <CodeBox title="열 나누기와 수로 바꾸기" code={c1} />
+    <Short q="가상 데이터에는 시도가 몇 곳 있나요?" answer="15" hints={['시도 수 출력을 봐요.']}>
+      <p slot="explain">15곳이에요. 한 시도에 시군구 3곳, 배출원대분류 13가지, 분류마다 2줄씩이라 1,170행이에요.</p>
+    </Short>
+    <Quiz q="배출량 열을 pd.to_numeric으로 바꾸는 까닭은?" options={['배출량이 음수라서', '내려받은 파일에서는 숫자에 쉼표가 붙거나 글자로 읽혀 합계를 낼 수 없는 경우가 있어서', '소수점을 없애려고']} answer={1}>
+      실제 공공 데이터는 "1,234.5"처럼 쉼표가 들어 있거나 빈칸이 '-'로 적혀 있기도 해요. 계산하기 전에 수로 바꿔 두면 안전해요. 바꿀 수 없는 칸은 빈칸(NaN)이 되고, 합계에서는 빠져요.
+    </Quiz>
+  </Activity>
+
+  <h2 id="question">2. 탐색 질문 만들기</h2>
+  <p>좋은 탐색 질문은 <strong>데이터의 열로 답할 수 있는</strong> 질문이에요. "대기 오염은 왜 생길까?"는 너무 넓지만, "암모니아를 가장 많이 내놓는 시도는 어디일까?"는 시도와 암모니아 열로 답할 수 있어요.</p>
+  <Memo id="d22p1-q" label="16개 열을 보고 탐색 질문을 세 가지 만들어요. 질문마다 쓸 열을 함께 적어요." rows={4} placeholder={`질문 1:            (쓸 열: )
+질문 2:            (쓸 열: )
+질문 3:            (쓸 열: )`} />
+
+  <h2 id="eda">3. 탐색하기</h2>
+  <Activity title="시도와 배출원으로 묶어 보기" time="약 15분" kind="실습">
+    <CodeBox title="시도별 합계" code={c2} />
+    <CodeBox title="물질별 막대그래프" code={c3} />
+    <Short q="가상 데이터에서 암모니아(NH3)를 가장 많이 내놓는 시도는?" answer="라온시" hints={['막대가 가장 긴 시도예요.']}>
+      <p slot="explain">라온시(약 12,606톤)예요. 다솜시, 카이시, 하늘시, 아라시도 많아요. 이 다섯 곳은 다른 물질은 적고 암모니아만 많아요. 어떤 배출원 때문일지 짐작해 보세요.</p>
+    </Short>
+    <CodeBox title="질소산화물의 배출원별 비중" code={c4} />
+    <Short q="가상 데이터에서 질소산화물을 가장 많이 내놓는 배출원대분류는?" answer="에너지산업 연소|에너지산업연소" hints={['맨 위 줄이에요.']}>
+      <p slot="explain">에너지산업 연소(약 30.9%)이고, 도로이동오염원(약 24.8%)이 그다음이에요. 연료를 태우는 곳에서 질소산화물이 많이 나와요. 암모니아는 농업에서 주로 나오도록 만들었어요.</p>
+    </Short>
+  </Activity>
+
+  <h2 id="real">4. 실제 데이터에 적용하기</h2>
+  <Activity title="실제 공공 데이터로 탐색하기" time="약 10분" kind="실습">
+    <p>가상 데이터에서 쓴 코드를 실제 파일에 그대로 써요. 실제 값은 정답이 정해져 있지 않으니, 내가 찾은 결과를 근거와 함께 적어요.</p>
+    <CodeBox title="실제 데이터 불러와 시도별 합계" code={c5} />
+    <Callout type="think" title="실제 데이터에서 먼저 확인할 것">
+      <p><code>real['시도'].unique()</code>에 '합계'나 '전국' 같은 줄이 있으면 시도별 합계가 두 번 더해져요. 있다면 <code>real = real[real['시도'] != '합계']</code>처럼 빼고 다시 계산해요.</p>
+    </Callout>
+    <Memo id="d22p1-real" label="실제 데이터에서 탐색 질문 하나에 답해 보세요. 수치와 그래프를 근거로 적어요." rows={4} placeholder={`질문:
+결과(수치):
+해석: `} />
+  </Activity>
+
+  <h2 id="wrap">정리</h2>
+  <Fill q="빈칸을 채워 오늘 배운 것을 정리해 보세요.">
+    <p>탐색 질문은 데이터의 <Blank answer="열|속성|변수" label="첫째 빈칸" hint="표의 세로줄을 무엇이라고 하나요?" auto={false} />로 답할 수 있게 만들어요. 판다스의 <code><Blank answer="groupby" label="둘째 빈칸" hint="'무엇으로 묶어서'라는 뜻의 함수예요." auto={false} /></code>로 시도별·배출원별 합계를 구했어요.</p>
+  </Fill>
+  <p>다음 시간에는 시도별 배출 모양이 비슷한 곳끼리 군집 분석으로 묶고, 실루엣 계수로 몇 개로 묶을지 정해요.</p>
+</Lesson>

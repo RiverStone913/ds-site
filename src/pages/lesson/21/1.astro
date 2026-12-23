@@ -1,0 +1,104 @@
+---
+import Lesson from '../../../layouts/Lesson.astro';
+import Callout from '../../../components/Callout.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Short from '../../../components/Short.astro';
+import Fill from '../../../components/Fill.astro';
+import Blank from '../../../components/Blank.astro';
+import Memo from '../../../components/Memo.astro';
+import Activity from '../../../components/Activity.astro';
+import CodeBox from '../../../components/CodeBox.astro';
+
+const goals = [
+  '물가 지수가 경제 성장을 해석하는 데 왜 필요한지 설명할 수 있다.',
+  '공공 데이터의 출처, 단위, 기준 연도를 확인하며 데이터를 수집할 수 있다.',
+  '실제 데이터와 가상 데이터의 구조를 견주어 분석 계획을 세울 수 있다.',
+];
+
+const c0 = `!pip install koreanize-matplotlib -q
+import koreanize_matplotlib
+import pandas as pd
+import matplotlib.pyplot as plt
+
+# 실제 데이터: 지표누리 「소비자물가총지수와 주요 품목별 소비자물가상승률」(2025=100)
+cpi = pd.read_csv('https://riverstone913.github.io/ds-site/data/cpi_real.csv')
+print(cpi.shape)
+cpi`;
+
+const c1 = `# 총지수 한 줄만 꺼내 보기
+cpi[cpi['항목'] == '소비자물가 총지수(2025=100)']`;
+
+const c2 = `# 연습용 가상 데이터: 가상의 나라 '데이터랜드'의 물가(2001~2025)
+virtual = pd.read_csv('https://riverstone913.github.io/ds-site/data/cpi_virtual.csv')
+print(virtual.shape)
+virtual`;
+
+const c3 = `# 비어 있는 칸이 몇 개인지 세기
+print('실제 데이터의 빈칸:', cpi.isna().sum().sum())
+print('가상 데이터의 빈칸:', virtual.isna().sum().sum())`;
+---
+<Lesson day={21} period={1} goals={goals}>
+  <h2 id="open">생각 열기: 경제가 6% 자랐다면?</h2>
+  <p>한국은행 「국민소득」에 따르면 우리나라의 국내총생산(명목 GDP)은 2023년 2,401조 1,894억 원에서 2024년 2,549조 1,207억 원으로 늘었어요. 그런데 같은 해 <strong>경제성장률(실질 GDP 성장률)</strong>은 2.0%였어요.</p>
+  <Short q="2024년 명목 GDP는 2023년보다 몇 % 늘었나요? 소수 첫째 자리까지 적어요." answer="6.2" hints={['2,549,120.7 ÷ 2,401,189.4 를 계산해 보세요.', '약 1.0616이 나와요. 1을 빼고 100을 곱해요.']}>
+    <p slot="explain">약 6.2%예요. 그런데 실제로 더 많이 만들어 낸 양(실질 성장)은 2.0%뿐이에요. 나머지는 <strong>값이 오른 몫</strong>이에요. 경제가 정말 얼마나 자랐는지 보려면 물가가 얼마나 올랐는지부터 알아야 해요.</p>
+  </Short>
+
+  <h2 id="define">1. 문제 정의</h2>
+  <p>정부와 기업은 내년 물가를 미리 짐작해야 예산, 임금, 금리를 정할 수 있어요. 이번 소단원의 질문은 이거예요.</p>
+  <Callout title="우리의 질문">
+    <p>지난 물가의 흐름으로 <strong>2026년 소비자물가 총지수</strong>를 예측할 수 있을까? 두 가지 회귀 모델 가운데 어느 쪽이 더 잘 맞을까?</p>
+  </Callout>
+  <p>3차시에 예측을 마치면, 실제로 발표된 2026년 1~11월 물가와 견주어 채점해 봐요. 예측한 값을 진짜 결과로 확인할 수 있다는 것이 실제 데이터의 큰 장점이에요.</p>
+
+  <h2 id="collect">2. 데이터 수집</h2>
+  <p>소비자물가지수는 국가데이터처가 매달 조사해 발표해요. 다음 두 곳에서 내려받을 수 있어요.</p>
+  <ul>
+    <li><strong>국가통계포털 KOSIS</strong>(kosis.kr): "소비자물가지수"를 검색해 기간과 항목을 고르고 CSV로 내려받아요.</li>
+    <li><strong>지표누리(e-나라지표)</strong>(index.go.kr): "소비자물가지수"를 검색하면 정리된 표를 볼 수 있어요. 오늘 쓰는 cpi_real.csv는 이 표를 옮긴 것이에요.</li>
+  </ul>
+  <Callout type="warn" title="기준 연도를 꼭 확인해요">
+    <p>물가 지수는 어느 해를 100으로 볼지(기준 연도)를 정해 두고 계산해요. 지금 발표되는 지수는 <strong>2025 = 100</strong>이에요. 예전 자료에는 2020 = 100으로 된 것도 있어서, 두 자료를 그대로 이어 붙이면 값이 갑자기 뛰는 것처럼 보여요. 내려받을 때 기준 연도부터 봐요.</p>
+  </Callout>
+
+  <Activity title="실제 데이터 살펴보기" time="약 15분" kind="실습">
+    <CodeBox title="준비와 실제 데이터 불러오기" code={c0} />
+    <Short q="실제 데이터는 몇 행, 몇 열인가요? '행,열' 꼴로 적어요." answer="14,12|14, 12" hints={['출력의 첫 줄 (?, ?)을 봐요.']}>
+      <p slot="explain">14행 12열이에요. 열은 '항목' 하나와 연도 11개(2015~2025)예요. 행은 총지수, 전체 상승률, 품목 12가지의 상승률이에요.</p>
+    </Short>
+    <CodeBox title="총지수 한 줄" code={c1} />
+    <Quiz q="2025년 총지수가 100.0인 까닭은?" options={['2025년에 물가가 100% 올라서', '2025년을 기준 연도(= 100)로 정해 계산한 지수라서', '2025년 물가가 가장 낮아서']} answer={1}>
+      2015년 81.4는 "2025년 물가를 100으로 보면 2015년은 81.4였다"는 뜻이에요. 10년 동안 물가가 약 23%(100 ÷ 81.4) 올랐다고 읽을 수 있어요.
+    </Quiz>
+    <Short q="소비자물가상승률(%)이 가장 높았던 해는 몇 년인가요?" answer="2022" hints={['소비자물가상승률(%) 줄에서 가장 큰 값을 찾아요.']}>
+      <p slot="explain">2022년, 5.1%예요. 에너지와 곡물 값이 세계적으로 크게 오른 해예요. 2차시에 어떤 품목이 많이 올랐는지 살펴봐요.</p>
+    </Short>
+  </Activity>
+
+  <h2 id="virtual">3. 가상 데이터와 견주기</h2>
+  <p>실제 데이터는 11년 치뿐이라 연습하기에는 조금 짧아요. 같은 모양으로 만든 가상의 나라 <strong>'데이터랜드'</strong>의 25년 치 데이터로도 같은 과정을 연습해요.</p>
+  <Callout title="데이터랜드 데이터(cpi_virtual.csv)">
+    <p>수업을 위해 만든 <strong>가상 데이터</strong>예요. 실제 통계가 아니에요. 대신 만든 규칙을 알고 있어서 분석 결과가 맞는지 확인하기 좋아요. 일부러 <strong>문제가 있는 칸</strong>을 두 군데 넣어 두었어요.</p>
+  </Callout>
+  <Activity title="가상 데이터 불러와 견주기" time="약 15분" kind="실습">
+    <CodeBox title="가상 데이터 불러오기" code={c2} />
+    <CodeBox title="빈칸 세기" code={c3} />
+    <Short q="가상 데이터에 비어 있는 칸은 몇 개인가요?" answer="1" hints={['두 번째 줄의 출력을 봐요.']}>
+      <p slot="explain">1개예요(2013년 총지수). 다른 문제 칸 하나는 비어 있지 않고 값이 이상한 칸이에요. 표를 보고 찾아보세요. 2차시에 둘 다 처리해요.</p>
+    </Short>
+    <Memo id="d21p1-compare" label="실제 데이터와 가상 데이터를 견주어, 같은 점과 다른 점을 두 가지씩 적어요." rows={4} placeholder={`같은 점:
+다른 점: `} />
+  </Activity>
+
+  <h2 id="plan">4. 분석 계획 세우기</h2>
+  <Memo id="d21p1-plan" label="2026년 물가를 예측하려면 어떤 순서로 분석할지 적어요(전처리, 탐색, 모델, 평가)." rows={5} placeholder={`1. 전처리:
+2. 탐색:
+3. 모델:
+4. 평가: `} />
+
+  <h2 id="wrap">정리</h2>
+  <Fill q="빈칸을 채워 오늘 배운 것을 정리해 보세요.">
+    <p>명목 GDP가 늘어난 몫에는 실제로 더 만든 몫과 <Blank answer="물가|값이 오른 몫|가격" label="첫째 빈칸" hint="물건 값이 오르는 것을 무엇이라고 하나요?" auto={false} />가 오른 몫이 섞여 있어요. 소비자물가지수는 어느 해를 100으로 보는 <Blank answer="기준 연도|기준연도" label="둘째 빈칸" hint="지금은 2025년이에요." />를 정해 계산하므로, 자료를 내려받을 때 먼저 확인해요.</p>
+  </Fill>
+  <p>다음 시간에는 표를 분석하기 좋은 모양으로 바꾸고, 그래프로 물가의 흐름과 품목별 차이를 탐색해요.</p>
+</Lesson>

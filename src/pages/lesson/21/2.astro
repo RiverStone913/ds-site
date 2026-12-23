@@ -1,0 +1,117 @@
+---
+import Lesson from '../../../layouts/Lesson.astro';
+import Callout from '../../../components/Callout.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Short from '../../../components/Short.astro';
+import Fill from '../../../components/Fill.astro';
+import Blank from '../../../components/Blank.astro';
+import Memo from '../../../components/Memo.astro';
+import Activity from '../../../components/Activity.astro';
+import CodeBox from '../../../components/CodeBox.astro';
+
+const goals = [
+  '가로로 펼쳐진 표를 분석하기 좋은 세로 모양으로 바꿀 수 있다.',
+  '그래프로 물가의 흐름과 품목별 차이를 탐색할 수 있다.',
+  '튀는 값이 입력 오류인지 실제로 일어난 일인지 근거를 들어 판단하고 처리할 수 있다.',
+];
+
+const c0 = `!pip install koreanize-matplotlib -q
+import koreanize_matplotlib
+import pandas as pd
+import matplotlib.pyplot as plt
+cpi = pd.read_csv('https://riverstone913.github.io/ds-site/data/cpi_real.csv')
+virtual = pd.read_csv('https://riverstone913.github.io/ds-site/data/cpi_virtual.csv')`;
+
+const c1 = `# 가로(연도가 열) → 세로(연도가 값) 모양으로 바꾸기
+long = cpi.melt(id_vars='항목', var_name='연도', value_name='값')
+long['연도'] = long['연도'].astype(int)   # 글자 '2015' → 수 2015
+print(long.shape)
+long.head()`;
+
+const c2 = `total = long[long['항목'] == '소비자물가 총지수(2025=100)']
+rate = long[long['항목'] == '소비자물가상승률(%)']
+
+plt.figure(figsize=(10, 4))
+plt.subplot(1, 2, 1); plt.plot(total['연도'], total['값'], marker='o'); plt.title('소비자물가 총지수(2025=100)')
+plt.subplot(1, 2, 2); plt.bar(rate['연도'], rate['값']); plt.title('소비자물가상승률(%)')
+plt.show()`;
+
+const c3 = `# 품목 12가지만 고르기(이름이 '소비자'로 시작하는 두 줄은 빼요)
+items = long[~long['항목'].str.startswith('소비자')]
+
+# 2022년 품목별 상승률
+y2022 = items[items['연도'] == 2022].sort_values('값')
+plt.barh(y2022['항목'], y2022['값'])
+plt.title('2022년 품목별 소비자물가상승률(%)'); plt.show()`;
+
+const c4 = `# 가장 크게 튄 값 찾기
+items.sort_values('값', ascending=False).head(5)`;
+
+const c5 = `# 데이터랜드(가상)도 세로 모양으로 바꾸고 문제 칸 찾기
+vlong = virtual.melt(id_vars='항목', var_name='연도', value_name='값')
+vlong['연도'] = vlong['연도'].astype(int)
+vlong = vlong.sort_values(['항목', '연도'])
+print(vlong[vlong['값'].isna()])                  # 빈칸
+print(vlong.groupby('항목')['값'].describe().round(1))   # 항목별 요약`;
+
+const c6 = `# ① 입력 오류는 빈칸으로 바꾸고  ② 빈칸은 앞뒤 해의 값으로 채우기(선형 보간)
+vlong.loc[(vlong['항목'] == '식료품') & (vlong['값'] > 20), '값'] = None
+vlong['값'] = vlong.groupby('항목')['값'].transform(lambda s: s.interpolate())
+print(vlong[(vlong['연도'] == 2013) & (vlong['항목'] == '총지수(2025=100)')])
+print(vlong[(vlong['연도'] == 2017) & (vlong['항목'] == '식료품')])`;
+---
+<Lesson day={21} period={2} goals={goals}>
+  <h2 id="open">생각 열기</h2>
+  <p>내려받은 물가 표는 연도가 옆으로 펼쳐져 있어요(가로 모양). 사람이 읽기에는 편하지만, 그래프를 그리거나 연도로 거를 때는 <strong>한 줄에 한 관측값</strong>(항목, 연도, 값)이 있는 세로 모양이 편해요.</p>
+
+  <h2 id="tidy">1. 표 모양 바꾸기</h2>
+  <Activity title="가로에서 세로로" time="약 10분" kind="실습">
+    <CodeBox title="준비와 불러오기" code={c0} />
+    <CodeBox title="melt로 세로 모양 만들기" code={c1} />
+    <Short q="세로 모양으로 바꾼 표는 몇 행인가요?" answer="154" hints={['항목 14개 × 연도 11개예요.']}>
+      <p slot="explain">14 × 11 = 154행이에요. 열은 항목, 연도, 값 세 개뿐이에요. 값이 바뀐 것이 아니라 놓인 모양만 바뀌었어요.</p>
+    </Short>
+  </Activity>
+
+  <h2 id="eda">2. 탐색적 데이터 분석</h2>
+  <Activity title="물가의 흐름과 품목별 차이" time="약 15분" kind="실습">
+    <CodeBox title="총지수와 상승률 그래프" code={c2} />
+    <Quiz q="두 그래프를 함께 보고 바르게 읽은 것은?" options={['2023년에는 상승률이 줄었으니 물가가 내렸다', '2023년에도 상승률이 0보다 크므로 물가는 계속 올랐다. 다만 오르는 빠르기가 2022년보다 느려졌다', '총지수가 오르면 상승률도 언제나 커진다']} answer={1}>
+      상승률(%)은 지난해보다 얼마나 올랐는지예요. 상승률이 줄어도 0보다 크면 물가 수준(총지수)은 여전히 올라가요. 2020년 이후 총지수 그래프가 가팔라진 까닭이에요.
+    </Quiz>
+    <CodeBox title="2022년 품목별 상승률" code={c3} />
+    <Short q="2022년에 상승률이 가장 높았던 품목은?" answer="교통 및 운송|교통" hints={['막대가 가장 긴 품목이에요.']}>
+      <p slot="explain">교통 및 운송(9.7%)이에요. 기름값이 크게 오른 영향이에요. 음식 및 숙박(7.6%)이 그다음이에요. 반대로 정보통신(0.6%), 보건(0.7%)은 거의 오르지 않았어요.</p>
+    </Short>
+  </Activity>
+
+  <h2 id="outlier">3. 튀는 값, 지울까 둘까?</h2>
+  <Activity title="실제 데이터의 튀는 값" time="약 10분" kind="실습">
+    <CodeBox title="가장 크게 튄 값" code={c4} />
+    <Short q="가장 크게 튄 값은 어느 품목, 몇 년의 값인가요? '품목 연도' 꼴로 적어요." answer="주류 및 담배 2015|주류및담배 2015|주류 및 담배2015" hints={['맨 위 줄을 봐요.']}>
+      <p slot="explain">주류 및 담배, 2015년의 50.1%예요. 다른 해는 모두 2.2% 이하라서 입력 오류처럼 보여요.</p>
+    </Short>
+    <Callout type="think" title="실제로 일어난 일일까?">
+      <p>2015년 1월에 담뱃값이 크게 올랐어요(담배에 붙는 세금이 올랐어요). 그래서 이 값은 잘못 적은 것이 아니라 <strong>실제로 일어난 변화</strong>예요. 지우면 오히려 데이터가 사실과 달라져요. Ⅱ단원 매점 데이터에서 "가장 추운 날의 4는 진짜 값이라 그대로 둔다"고 했던 것과 같은 판단이에요.</p>
+    </Callout>
+    <Memo id="d21p2-outlier" label="튀는 값을 만났을 때 지울지 둘지 정하는 나만의 기준을 두 가지 적어요." rows={3} />
+  </Activity>
+
+  <Activity title="가상 데이터의 문제 칸 처리하기" time="약 10분" kind="실습">
+    <p>데이터랜드 데이터에는 빈칸 하나와 <strong>정말 잘못 적은 값</strong> 하나가 있어요. 실제 데이터와 달리 이것은 입력 오류라는 것을 우리가 알고 있어요(만든 사람이 일부러 넣었어요).</p>
+    <CodeBox title="문제 칸 찾기" code={c5} />
+    <Quiz q="항목별 요약에서 입력 오류가 있는 항목을 알아보는 단서는?" options={['식료품의 최댓값(max)이 31.0으로, 평균이나 다른 해(대부분 1~6)와 동떨어져 있다', '교통의 최솟값이 음수다', '총지수의 개수(count)가 25다']} answer={0}>
+      교통의 음수 상승률은 값이 내린 해라서 있을 수 있어요. 총지수의 개수는 빈칸 때문에 24예요. 식료품 2017년의 31.0은 3.1을 잘못 찍은 것처럼 보이는 값이에요.
+    </Quiz>
+    <CodeBox title="오류는 빈칸으로, 빈칸은 보간으로" code={c6} />
+    <Short q="보간으로 채운 데이터랜드 2013년 총지수는 얼마인가요? 소수 둘째 자리까지 적어요." answer="75.65|75.7" hints={['2012년(74.0)과 2014년(77.3)의 한가운데 값이에요.']}>
+      <p slot="explain">75.65예요. 앞뒤 두 해 값의 평균이에요. 식료품 2017년도 같은 방법으로 3.65가 돼요.</p>
+    </Short>
+  </Activity>
+
+  <h2 id="wrap">정리</h2>
+  <Fill q="빈칸을 채워 오늘 배운 것을 정리해 보세요.">
+    <p>판다스의 <code><Blank answer="melt" label="첫째 빈칸" hint="'녹이다'라는 뜻의 함수예요." auto={false} /></code>로 가로 표를 세로 표로 바꿨어요. 2015년 주류 및 담배의 50.1%는 담뱃값 인상으로 실제 일어난 일이라 <Blank answer="그대로 둔다|둔다|남긴다|그대로 둬요" label="둘째 빈칸" hint="지울까요, 둘까요?" auto={false} />. 가상 데이터의 빈칸은 앞뒤 값으로 채우는 선형 <Blank answer="보간" label="셋째 빈칸" hint="interpolate를 우리말로." />으로 처리했어요.</p>
+  </Fill>
+  <p>다음 시간에는 회귀 모델 두 가지로 2026년 물가를 예측하고, 실제 발표된 2026년 값과 견줘 봐요.</p>
+</Lesson>

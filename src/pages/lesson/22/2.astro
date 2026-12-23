@@ -1,0 +1,121 @@
+---
+import Lesson from '../../../layouts/Lesson.astro';
+import Callout from '../../../components/Callout.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Short from '../../../components/Short.astro';
+import Fill from '../../../components/Fill.astro';
+import Blank from '../../../components/Blank.astro';
+import Memo from '../../../components/Memo.astro';
+import Activity from '../../../components/Activity.astro';
+import CodeBox from '../../../components/CodeBox.astro';
+
+const goals = [
+  '지역별 배출량을 표준화해 k-평균 군집 분석을 할 수 있다.',
+  '실루엣 계수로 알맞은 군집 수를 정하고, 군집마다 특징을 해석할 수 있다.',
+  '실제 데이터의 군집 결과를 근거로 지역별 대기 오염 대책을 제안할 수 있다.',
+];
+
+const c0 = `import pandas as pd
+import matplotlib.pyplot as plt
+from sklearn.preprocessing import StandardScaler
+from sklearn.cluster import KMeans
+from sklearn.metrics import silhouette_score
+
+def 불러오기(주소):
+    for 인코딩 in ['utf-8-sig', 'cp949']:
+        try:
+            return pd.read_csv(주소, encoding=인코딩)
+        except UnicodeDecodeError:
+            pass
+
+def 시도표(df):
+    P = list(df.columns[7:])
+    df[P] = df[P].apply(lambda s: pd.to_numeric(s.astype(str).str.replace(',', ''), errors='coerce'))
+    sido = df.groupby('시도')[P].sum()
+    # 군집에 쓸 물질 다섯 가지: 질소산화물, 황산화물, 초미세먼지, 휘발성유기화합물, 암모니아
+    use = [c for c in P if any(w in c for w in ['NOx', 'SOx', 'PM-2', 'VOC', 'NH3'])]
+    return sido[use]
+
+X_raw = 시도표(불러오기('https://riverstone913.github.io/ds-site/data/air_virtual.csv'))
+X_raw.round(0)`;
+
+const c1 = `# 물질마다 크기가 다르니 표준화(평균 0, 표준 편차 1)
+X = StandardScaler().fit_transform(X_raw)
+
+for k in range(2, 7):
+    km = KMeans(n_clusters=k, n_init=10, random_state=1234).fit(X)
+    print(k, round(silhouette_score(X, km.labels_), 3))`;
+
+const c2 = `km = KMeans(n_clusters=3, n_init=10, random_state=1234).fit(X)
+result = X_raw.copy()
+result['군집'] = km.labels_
+print(result.groupby('군집').mean().round(0))     # 군집별 평균 배출량
+print(result['군집'].sort_values())               # 어느 시도가 어느 군집인지`;
+
+const c3 = `# 실제 데이터에 그대로 적용하기
+real = 시도표(불러오기('https://riverstone913.github.io/ds-site/data/air_real.csv'))
+RX = StandardScaler().fit_transform(real)
+for k in range(2, 7):
+    km = KMeans(n_clusters=k, n_init=10, random_state=1234).fit(RX)
+    print(k, round(silhouette_score(RX, km.labels_), 3))`;
+
+const c4 = `k = 3          # ← 위에서 실루엣 계수를 보고 고른 k로 바꿔요
+km = KMeans(n_clusters=k, n_init=10, random_state=1234).fit(RX)
+real_result = real.copy()
+real_result['군집'] = km.labels_
+print(real_result.groupby('군집').mean().round(0))
+real_result['군집'].sort_values()`;
+---
+<Lesson day={22} period={2} goals={goals}>
+  <h2 id="open">생각 열기</h2>
+  <p>지난 시간에 가상 데이터에서 암모니아만 많은 지역, 질소산화물과 황산화물이 많은 지역이 보였어요. 이번에는 사람이 눈으로 나누지 않고 <strong>군집 분석</strong>으로 배출 모양이 비슷한 시도끼리 묶어요. 몇 개로 묶을지는 Ⅲ-02에서 배운 <strong>실루엣 계수</strong>로 정해요.</p>
+
+  <h2 id="prep">1. 군집에 쓸 표 만들기</h2>
+  <Activity title="시도 × 물질 표" time="약 10분" kind="실습">
+    <CodeBox title="불러오기와 시도별 표" code={c0} />
+    <Quiz q="물질 9가지 가운데 다섯 가지만 고른 까닭으로 알맞은 것은?" options={['다섯 가지만 수로 되어 있어서', '총 부유입자·미세먼지·초미세먼지처럼 서로 겹치는 물질을 모두 넣으면 먼지 쪽이 거리 계산을 독차지해서, 성질이 다른 대표 물질만 골랐다', '물질이 많으면 군집 분석이 안 돼서']} answer={1}>
+      TSP 안에 PM-10이, PM-10 안에 PM-2.5가 들어 있어요. 비슷한 속성을 여럿 넣으면 그 성질에 무게가 실려요. 고르는 기준을 바꾸면 결과도 달라질 수 있으니, 고른 까닭을 기록해 둬요.
+    </Quiz>
+  </Activity>
+
+  <h2 id="k">2. 실루엣 계수로 k 정하기</h2>
+  <Activity title="가상 데이터로 연습" time="약 15분" kind="실습">
+    <CodeBox title="표준화와 k = 2~6의 실루엣 계수" code={c1} />
+    <Short q="실루엣 계수가 가장 큰 k와 그 값을 적어요. 예: 4 0.512" answer="3 0.723|3, 0.723|k=3 0.723" hints={['다섯 줄 가운데 마지막 값이 가장 큰 줄이에요.']}>
+      <p slot="explain">k = 3일 때 0.723으로 가장 커요. 1에 가까울수록 같은 군집끼리는 가깝고 다른 군집과는 멀다는 뜻이에요.</p>
+    </Short>
+    <CodeBox title="k = 3으로 묶고 해석하기" code={c2} />
+    <Short q="암모니아 평균이 가장 큰 군집에는 시도가 몇 곳 들어 있나요?" answer="5" hints={['군집별 평균 표에서 암모니아가 1만 톤쯤 되는 군집 번호를 찾고, 아래 목록에서 그 번호를 세요.']}>
+      <p slot="explain">5곳(다솜시, 라온시, 아라시, 카이시, 하늘시)이에요. 군집 번호(0, 1, 2)는 실행 환경에 따라 순서가 바뀔 수 있으니, 번호가 아니라 평균값으로 군집을 알아봐요.</p>
+    </Short>
+    <Memo id="d22p2-name" label="세 군집에 각각 이름을 붙이고, 그렇게 붙인 근거(평균값)를 적어요." rows={4} placeholder={`군집 ○ 이름:          근거:
+군집 ○ 이름:          근거:
+군집 ○ 이름:          근거: `} />
+    <Callout type="think" title="이 데이터는 이렇게 만들었어요">
+      <p>가상 데이터는 지역을 <strong>도시형</strong>(자동차·난방·유기용제가 많음), <strong>산업형</strong>(발전소·공장이 많음), <strong>농촌형</strong>(농업·생물성 연소가 많음) 세 가지로 정해 두고 만들었어요. 군집 분석이 정답을 모르고도 이 세 무리를 찾아냈는지 내가 붙인 이름과 견줘 보세요.</p>
+    </Callout>
+  </Activity>
+
+  <h2 id="real">3. 실제 데이터로 군집 분석하기</h2>
+  <Activity title="실제 공공 데이터에 적용" time="약 15분" kind="실습">
+    <CodeBox title="실제 데이터의 실루엣 계수" code={c3} />
+    <CodeBox title="고른 k로 묶고 해석하기" code={c4} />
+    <Memo id="d22p2-real" label="실제 데이터에서 고른 k와 실루엣 계수, 군집별 특징과 속한 시도를 적어요." rows={6} placeholder={`고른 k:     실루엣 계수:
+군집별 특징과 시도:
+`} />
+    <Callout type="warn" title="크기의 함정">
+      <p>배출량 합계를 그대로 쓰면 인구가 많고 넓은 시도는 거의 모든 물질이 커서 "큰 지역" 군집으로 따로 묶이기 쉬워요. 이것은 배출 <strong>모양</strong>이 아니라 <strong>크기</strong>로 나뉜 거예요. 결과가 그렇게 나왔다면, 시도마다 물질별 배출량을 그 시도의 전체 합으로 나눈 <strong>비율</strong>로 바꿔 다시 묶어 보세요(도전).</p>
+    </Callout>
+  </Activity>
+
+  <h2 id="share">4. 일반화와 공유</h2>
+  <Memo id="d22p2-share" label="군집 결과를 바탕으로, 군집마다 알맞은 대기 오염 줄이기 정책을 하나씩 제안해요." rows={4} placeholder={`군집 ○:
+군집 ○:
+`} />
+
+  <h2 id="wrap">정리</h2>
+  <Fill q="빈칸을 채워 오늘 배운 것을 정리해 보세요.">
+    <p>단위와 크기가 다른 물질을 함께 쓰려고 먼저 <Blank answer="표준화|정규화" label="첫째 빈칸" hint="평균 0, 표준 편차 1로 맞추는 일이에요." auto={false} />를 했어요. 가상 데이터에서는 실루엣 계수가 k = <Blank answer="3" label="둘째 빈칸" hint="0.723이 나온 k예요." />일 때 가장 커서 세 군집으로 묶었어요.</p>
+  </Fill>
+  <p>다음 시간부터는 내가 고른 주제와 데이터로 미니 프로젝트를 해요. 오늘처럼 가상 데이터로 방법을 확인한 뒤 실제 데이터에 적용하는 순서를 써도 좋아요.</p>
+</Lesson>
