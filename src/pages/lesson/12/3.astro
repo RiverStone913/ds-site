@@ -1,5 +1,6 @@
 ---
 import Lesson from '../../../layouts/Lesson.astro';
+import SimpsonSim from '../../../components/SimpsonSim.astro';
 import Callout from '../../../components/Callout.astro';
 import Quiz from '../../../components/Quiz.astro';
 import Short from '../../../components/Short.astro';
@@ -77,6 +78,16 @@ const report = [
     중앙값은 가운데 한 값만 보니, 어린이처럼 일부 구간의 차이가 묻힐 수 있어요. 같은 데이터에 서로 다른 분석 방법을 적용해 결과를 견주는 까닭이에요. 다만 구간마다 사람 수(count)가 적으면 비율이 흔들리니 함께 봐요.
   </Quiz>
   <Memo id="d12p3-compare" label="요금과 나이에서 '방법에 따라 달라진 것'을 정리해 보세요. 어떤 목적에는 어떤 방법이 알맞은지도 적어요." rows={4} />
+
+  <h2 id="simpson">합쳐 보면 뒤집히는 결론: 심슨의 역설</h2>
+  <p>나눠서 본 결과와 합쳐서 본 결과가 정반대로 나올 때도 있어요. 두 공부 방법의 목표 달성 비율을 단원별로, 또 합쳐서 보고, 슬라이더로 학생이 어느 단원에 몰렸는지 바꿔 보세요.</p>
+  <SimpsonSim id="d12p3-simpson" />
+  <Short q="처음 값(A로 공부한 학생 중 어려운 단원 263명)에서 두 단원을 합쳐 본 달성 비율이 더 높은 방법은 A와 B 가운데 어느 것인가요? 알파벳 하나만 적어요." answer="B|방법 B|B 방법" hints={[
+    '표의 맨 오른쪽 "합쳐서" 열을 봐요.',
+    'A는 273/350, B는 289/350이에요.',
+  ]}>
+    <p slot="explain">B(83%)가 A(78%)보다 높아요. 그런데 쉬운 단원(93% 대 87%)과 어려운 단원(73% 대 69%) 모두 A가 더 높아요. A 학생들이 달성하기 어려운 단원에 많이 몰려 있어서, 합치면 결론이 뒤집혀요. 데이터를 나누는 기준(숨은 변수)을 살피지 않으면 잘못 결론 내릴 수 있어요.</p>
+  </Short>
 
   <h2 id="mine">나의 탐색적 데이터 분석</h2>
   <Activity title="한 데이터셋 탐색하고 견주기" time="약 20분" kind="모둠">

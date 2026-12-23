@@ -1,0 +1,76 @@
+---
+// 심슨의 역설 시뮬레이션. 두 공부 방법 A, B의 목표 달성 비율을 '쉬운 단원/어려운 단원'으로 나눠 볼 때와 합쳐 볼 때 결론이 뒤집힌다.
+// 숫자는 널리 알려진 신장 결석 치료 연구(1986)의 비율 구조를 그대로 빌렸다(가상 상황).
+const { id = 'simpson' } = Astro.props;
+---
+<div class="widget simpsonsim" data-simpsonsim={id}>
+  <p class="widget__q">공부 방법 A와 B, 어느 쪽이 목표를 더 많이 달성했을까? (가상 데이터, 각 350명)</p>
+  <div class="simpsonsim__ctrl">
+    <label class="simpsonsim__range">A로 공부한 학생 중 어려운 단원을 고른 학생: <output data-a-out>263</output>명
+      <input type="range" data-a min="20" max="330" step="1" value="263" />
+    </label>
+    <button type="button" class="btn btn--ghost" data-reset>처음 값으로</button>
+  </div>
+  <div class="table-wrap">
+    <table class="simpsonsim__tbl">
+      <thead><tr><th></th><th>쉬운 단원</th><th>어려운 단원</th><th>합쳐서</th></tr></thead>
+      <tbody>
+        <tr><th>방법 A</th><td data-c="a0"></td><td data-c="a1"></td><td data-c="at"></td></tr>
+        <tr><th>방법 B</th><td data-c="b0"></td><td data-c="b1"></td><td data-c="bt"></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <svg data-svg viewBox="0 0 360 150" role="img" aria-label="단원별, 합친 달성 비율 막대"></svg>
+  <p class="fb" data-say aria-live="polite"></p>
+</div>
+
+<style is:global>
+  .simpsonsim__ctrl { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin: 8px 0; }
+  .simpsonsim__range { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .simpsonsim__range input { width: 220px; max-width: 100%; }
+  .simpsonsim__tbl td { text-align: center; font-family: var(--mono); font-size: 0.88rem; }
+  .simpsonsim__tbl td.win { background: var(--orange-soft); font-weight: 700; }
+  .simpsonsim svg { width: 100%; max-width: 640px; height: auto; display: block; margin-top: 8px; }
+</style>
+
+<script>
+  function setup(root) {
+    const RATE = { a: [81 / 87, 192 / 263], b: [234 / 270, 55 / 80] };   // 단원별 달성 비율(고정)
+    const NB = [270, 80];   // B: 쉬운 270명, 어려운 80명
+    const $ = (s) => root.querySelector(s), a = $('[data-a]'), say = $('[data-say]'), svg = $('[data-svg]');
+    const NS = 'http://www.w3.org/2000/svg';
+    const el = (tag, at) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); return e; };
+    const pct = (x) => `${(x * 100).toFixed(0)}%`;
+    function draw() {
+      const hard = Number(a.value), NA = [350 - hard, hard];
+      $('[data-a-out]').textContent = String(hard);
+      const ok = { a: NA.map((n, i) => Math.round(n * RATE.a[i])), b: NB.map((n, i) => Math.round(n * RATE.b[i])) };
+      const r = { a: ok.a.map((o, i) => o / NA[i]), b: ok.b.map((o, i) => o / NB[i]) };
+      const tot = { a: (ok.a[0] + ok.a[1]) / 350, b: (ok.b[0] + ok.b[1]) / 350 };
+      const put = (k, o, n, rate, win) => { const td = $(`[data-c="${k}"]`); td.textContent = `${o}/${n} (${pct(rate)})`; td.classList.toggle('win', win); };
+      [0, 1].forEach((i) => { put('a' + i, ok.a[i], NA[i], r.a[i], r.a[i] > r.b[i]); put('b' + i, ok.b[i], NB[i], r.b[i], r.b[i] > r.a[i]); });
+      put('at', ok.a[0] + ok.a[1], 350, tot.a, tot.a > tot.b); put('bt', ok.b[0] + ok.b[1], 350, tot.b, tot.b > tot.a);
+      svg.replaceChildren();
+      const groups = [['쉬운 단원', r.a[0], r.b[0]], ['어려운 단원', r.a[1], r.b[1]], ['합쳐서', tot.a, tot.b]];
+      const Y = (v) => 120 - (v - 0.5) / 0.5 * 105;
+      svg.append(el('line', { x1: 30, y1: 120, x2: 350, y2: 120, stroke: '#666' }));
+      [0.5, 0.75, 1].forEach((v) => { const t = el('text', { x: 26, y: Y(v) + 3, 'text-anchor': 'end', 'font-size': 9 }); t.textContent = pct(v); svg.append(t); svg.append(el('line', { x1: 30, y1: Y(v), x2: 350, y2: Y(v), stroke: '#eee' })); });
+      groups.forEach(([name, va, vb], g) => {
+        const x0 = 50 + g * 105;
+        [[va, 'var(--teal)', 'A'], [vb, 'var(--orange)', 'B']].forEach(([v, c, L], k) => {
+          svg.append(el('rect', { x: x0 + k * 34, y: Y(v), width: 30, height: 120 - Y(v), fill: c }));
+          const t = el('text', { x: x0 + k * 34 + 15, y: Y(v) - 3, 'text-anchor': 'middle', 'font-size': 9 }); t.textContent = `${L} ${pct(v)}`; svg.append(t);
+        });
+        const t = el('text', { x: x0 + 32, y: 136, 'text-anchor': 'middle', 'font-size': 10 }); t.textContent = name; svg.append(t);
+      });
+      const flip = tot.b > tot.a;
+      say.textContent = flip
+        ? `두 단원 모두 A가 더 높은데, 합치면 B(${pct(tot.b)})가 A(${pct(tot.a)})보다 높아요. A로 공부한 학생은 달성이 어려운 '어려운 단원'을 ${hard}명이나 골랐기 때문이에요. 이렇게 나눠 볼 때와 합쳐 볼 때 결론이 뒤집히는 것을 심슨의 역설이라고 해요.`
+        : `A가 어려운 단원을 고른 학생이 ${hard}명이면 합쳐서도 A(${pct(tot.a)})가 B(${pct(tot.b)})보다 높아요. 단원별 비율은 그대로인데 학생이 어느 단원에 몰렸는지에 따라 합친 결과가 달라져요.`;
+    }
+    a.addEventListener('input', draw);
+    $('[data-reset]').addEventListener('click', () => { a.value = '263'; draw(); });
+    draw();
+  }
+  document.querySelectorAll('[data-simpsonsim]').forEach(setup);
+</script>

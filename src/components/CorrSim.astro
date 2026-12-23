@@ -1,0 +1,88 @@
+---
+// 상관 계수 맞히기. 산점도를 보고 r을 어림한 뒤 실제 값과 견준다. 점 하나를 멀리 옮겨 이상치가 r을 얼마나 흔드는지도 본다.
+const { id = 'corr' } = Astro.props;
+---
+<div class="widget corrsim" data-corrsim={id}>
+  <p class="widget__q">산점도를 보고 상관 계수 r을 맞혀 보세요</p>
+  <div class="corrsim__grid">
+    <svg data-svg viewBox="0 0 220 220" role="img" aria-label="산점도"></svg>
+    <div class="corrsim__side">
+      <label>내 어림: r = <output data-g-out>0.00</output>
+        <input type="range" data-g min="-1" max="1" step="0.05" value="0" />
+      </label>
+      <div class="corrsim__btns">
+        <button type="button" class="btn" data-check>확인</button>
+        <button type="button" class="btn btn--ghost" data-new>새 산점도</button>
+        <button type="button" class="btn btn--ghost" data-out>점 하나 멀리 옮기기</button>
+      </div>
+      <dl class="corrsim__nums">
+        <div><dt>실제 r</dt><dd data-r>?</dd></div>
+        <div><dt>맞힌 횟수(차이 0.1 이내)</dt><dd data-score>0 / 0</dd></div>
+      </dl>
+    </div>
+  </div>
+  <p class="fb" data-say aria-live="polite">슬라이더로 r을 어림하고 '확인'을 눌러요.</p>
+</div>
+
+<style is:global>
+  .corrsim__grid { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 14px; align-items: start; }
+  @media (max-width: 640px) { .corrsim__grid { grid-template-columns: minmax(0, 1fr); } }
+  .corrsim svg { width: 100%; height: auto; background: #fff; border: 1px solid var(--line); border-radius: 8px; display: block; }
+  .corrsim__side label { display: block; font-weight: 700; }
+  .corrsim__side input { width: 100%; display: block; margin-top: 4px; }
+  .corrsim__btns { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+  .corrsim__nums { margin: 0; display: grid; gap: 6px; }
+  .corrsim__nums div { display: flex; justify-content: space-between; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+  .corrsim__nums dt { font-weight: 700; } .corrsim__nums dd { margin: 0; font-family: var(--mono); }
+</style>
+
+<script>
+  function setup(root) {
+    const $ = (s) => root.querySelector(s);
+    const svg = $('[data-svg]'), g = $('[data-g]'), say = $('[data-say]');
+    const NS = 'http://www.w3.org/2000/svg';
+    const el = (tag, at) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); return e; };
+    const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+    const corr = (P) => { const n = P.length, mx = P.reduce((a, p) => a + p[0], 0) / n, my = P.reduce((a, p) => a + p[1], 0) / n; let sxy = 0, sxx = 0, syy = 0; P.forEach(([x, y]) => { sxy += (x - mx) * (y - my); sxx += (x - mx) ** 2; syy += (y - my) ** 2; }); return sxy / Math.sqrt(sxx * syy); };
+    const TARGETS = [0.95, 0.8, 0.6, 0.4, 0.2, 0, -0.2, -0.4, -0.6, -0.8, -0.95];
+    let pts = [], shown = false, tries = 0, hits = 0, moved = false, last = null;
+    function make() {
+      let t; do { t = TARGETS[Math.floor(Math.random() * TARGETS.length)]; } while (t === last); last = t;
+      pts = Array.from({ length: 40 }, () => { const x = gauss(), y = t * x + Math.sqrt(1 - t * t) * gauss(); return [x, y]; });
+      shown = false; moved = false; $('[data-r]').textContent = '?'; plot();
+      say.textContent = '슬라이더로 r을 어림하고 \'확인\'을 눌러요.';
+    }
+    function plot() {
+      svg.replaceChildren();
+      const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+      const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+      const X = (v) => 14 + ((v - x0) / (x1 - x0 || 1)) * 192, Y = (v) => 206 - ((v - y0) / (y1 - y0 || 1)) * 192;
+      svg.append(el('line', { x1: 10, y1: 210, x2: 214, y2: 210, stroke: '#999' })); svg.append(el('line', { x1: 10, y1: 6, x2: 10, y2: 210, stroke: '#999' }));
+      pts.forEach((p, i) => svg.append(el('circle', { cx: X(p[0]), cy: Y(p[1]), r: 3.6, fill: moved && i === 0 ? 'var(--orange)' : 'var(--teal)', 'fill-opacity': 0.8 })));
+    }
+    function check() {
+      const r = corr(pts), gv = Number(g.value), d = Math.abs(r - gv);
+      if (!shown) { tries++; if (d <= 0.1) hits++; }
+      shown = true;
+      $('[data-r]').textContent = r.toFixed(2); $('[data-score]').textContent = `${hits} / ${tries}`;
+      const word = Math.abs(r) < 0.3 ? '약한' : Math.abs(r) < 0.7 ? '뚜렷한' : '강한';
+      say.textContent = `실제 r = ${r.toFixed(2)} (${Math.abs(r) < 0.1 ? '상관이 거의 없음' : `${word} ${r > 0 ? '양' : '음'}의 상관`}). 내 어림과 ${d.toFixed(2)} 차이 — ${d <= 0.1 ? '맞혔어요!' : d <= 0.25 ? '거의 맞혔어요.' : '점들이 직선 둘레에 얼마나 모였는지 다시 보세요.'}`;
+    }
+    function outlier() {
+      const before = corr(pts);
+      const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+      const r0 = corr(pts);
+      pts[0] = [Math.max(...xs) + 1.5, r0 >= 0 ? Math.min(...ys) - 1.5 : Math.max(...ys) + 1.5];
+      moved = true; plot();
+      const after = corr(pts);
+      $('[data-r]').textContent = after.toFixed(2); shown = true;
+      say.textContent = `점 하나(밝은 색)를 흐름과 반대쪽 멀리 옮겼더니 r이 ${before.toFixed(2)}에서 ${after.toFixed(2)}로 바뀌었어요. 40개 가운데 하나뿐인 이상치가 상관 계수를 크게 흔들 수 있으니, r만 보지 말고 산점도를 꼭 함께 봐요.`;
+    }
+    g.addEventListener('input', () => { $('[data-g-out]').textContent = Number(g.value).toFixed(2); });
+    $('[data-check]').addEventListener('click', check);
+    $('[data-new]').addEventListener('click', make);
+    $('[data-out]').addEventListener('click', outlier);
+    make();
+  }
+  document.querySelectorAll('[data-corrsim]').forEach(setup);
+</script>

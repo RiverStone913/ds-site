@@ -1,5 +1,6 @@
 ---
 import Lesson from '../../../layouts/Lesson.astro';
+import CorrSim from '../../../components/CorrSim.astro';
 import Callout from '../../../components/Callout.astro';
 import Quiz from '../../../components/Quiz.astro';
 import Short from '../../../components/Short.astro';
@@ -59,6 +60,10 @@ const goals = [
     <li>보통 |r|이 0.3보다 작으면 약한, 0.3~0.7이면 뚜렷한, 0.7보다 크면 강한 상관관계로 읽어요.</li>
     <li>판다스에서는 <code>df.corr()</code>로 구해요. 광고비 데이터의 r은 0.969예요.</li>
   </ul>
+  <h3>상관 계수 맞히기</h3>
+  <p>산점도만 보고 r을 어림해 보세요. 점들이 직선 둘레에 빽빽이 모일수록 |r|이 1에 가까워요. 몇 번 해 보면 눈이 r에 익숙해져요.</p>
+  <CorrSim id="d13p2-corr" />
+
   <Classify q="상관관계를 나누어 보세요." bins={['양의 상관', '음의 상관', '상관이 거의 없음']} items={[
     { text: '기온과 아이스크림 판매량 (r = 0.89)', answer: 0 },
     { text: '자동차의 나이와 중고 가격 (r = −0.82)', answer: 1 },

@@ -1,0 +1,95 @@
+---
+// 표본의 편향 시뮬레이션: 전교생 300명(가상) 가운데 30명을 세 가지 방법으로 뽑아 '아침밥을 먹는 비율'을 어림한다.
+// 일찍 등교한 학생일수록 아침밥을 먹는 비율이 높게 만들어, 등교 순서로 뽑으면 늘 높게 나오는 것을 본다.
+const { id = 'bias' } = Astro.props;
+---
+<div class="widget biassim" data-biassim={id}>
+  <p class="widget__q">전교생 300명 중 30명에게 "오늘 아침밥을 먹었나요?" 묻기 (가상 데이터)</p>
+  <div class="biassim__ctrl">
+    <button type="button" class="btn" data-m="early">도서실에 일찍 온 30명</button>
+    <button type="button" class="btn" data-m="rand">전교생에서 무작위 30명</button>
+    <button type="button" class="btn" data-m="strat">반마다 무작위 3명씩</button>
+    <button type="button" class="btn btn--ghost" data-clear>기록 지우기</button>
+  </div>
+  <div class="biassim__grid">
+    <div>
+      <svg data-pop viewBox="0 0 300 186" role="img" aria-label="전교생 300명. 칸 하나가 학생 한 명"></svg>
+      <p class="biassim__legend"><span class="sw sw--y"></span>먹음 <span class="sw sw--n"></span>안 먹음 <span class="sw sw--pick"></span>뽑힌 학생 · 줄 = 반(1~10반), 왼쪽일수록 일찍 등교</p>
+    </div>
+    <div>
+      <svg data-hist viewBox="0 0 300 150" role="img" aria-label="뽑을 때마다 나온 비율을 방법별로 쌓은 그림"></svg>
+      <dl class="biassim__nums">
+        <div><dt>전교생의 실제 비율</dt><dd data-true></dd></div>
+        <div><dt>이번 표본의 비율</dt><dd data-last>-</dd></div>
+      </dl>
+    </div>
+  </div>
+  <p class="fb" data-say aria-live="polite">위의 단추로 30명을 뽑아 보세요. 같은 방법으로 여러 번 뽑아 결과가 어디에 모이는지 보세요.</p>
+</div>
+
+<style is:global>
+  .biassim__ctrl { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 10px; }
+  .biassim__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+  .biassim__grid > * { min-width: 0; }
+  @media (max-width: 760px) { .biassim__grid { grid-template-columns: minmax(0, 1fr); } }
+  .biassim svg { width: 100%; height: auto; display: block; background: #fff; border: 1px solid var(--line); border-radius: 8px; }
+  .biassim__legend { font-size: 0.82rem; color: var(--text-soft); margin: 6px 0 0; }
+  .biassim .sw { display: inline-block; width: 11px; height: 11px; border-radius: 2px; vertical-align: -1px; margin: 0 3px 0 8px; }
+  .biassim .sw:first-child { margin-left: 0; }
+  .biassim .sw--y { background: var(--teal); } .biassim .sw--n { background: #d9e2dd; } .biassim .sw--pick { background: var(--orange); }
+  .biassim__nums { margin: 8px 0 0; display: grid; gap: 6px; }
+  .biassim__nums div { display: flex; justify-content: space-between; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+  .biassim__nums dt { font-weight: 700; } .biassim__nums dd { margin: 0; font-family: var(--mono); }
+</style>
+
+<script>
+  function setup(root) {
+    let seed = 2027;
+    const rnd = () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    // 10개 반 × 30명. 반 안에서 등교 순서(0 = 가장 일찍). 일찍 올수록 아침을 먹었을 가능성이 크다.
+    const pop = [];
+    for (let c = 0; c < 10; c++) for (let k = 0; k < 30; k++) pop.push({ c, k, eat: rnd() < 0.9 - 0.022 * k });
+    const order = [...pop].sort((a, b) => a.k - b.k || a.c - b.c);   // 전교 등교 순서
+    const truth = pop.filter((p) => p.eat).length / pop.length;
+    const NS = 'http://www.w3.org/2000/svg';
+    const el = (tag, at) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); return e; };
+    const $ = (s) => root.querySelector(s);
+    const popSvg = $('[data-pop]'), hist = $('[data-hist]'), say = $('[data-say]');
+    const rects = pop.map((p) => { const r = el('rect', { x: 4 + p.k * 9.7, y: 4 + p.c * 18, width: 8, height: 14, rx: 1.5 }); popSvg.append(r); return r; });
+    $('[data-true]').textContent = `${(truth * 100).toFixed(1)}%`;
+    const NAME = { early: '일찍 온 30명', rand: '무작위 30명', strat: '반마다 3명씩' };
+    const COLOR = { early: 'var(--orange)', rand: 'var(--teal)', strat: '#4f6fb3' };
+    let rec = [];
+    function paint(picked) { pop.forEach((p, i) => rects[i].setAttribute('fill', picked.has(i) ? 'var(--orange)' : p.eat ? 'var(--teal)' : '#d9e2dd')); }
+    function drawHist() {
+      hist.replaceChildren();
+      const X = (v) => 20 + v * 260;
+      hist.append(el('line', { x1: 20, y1: 120, x2: 280, y2: 120, stroke: '#888' }));
+      for (let v = 0; v <= 1.0001; v += 0.2) { hist.append(el('line', { x1: X(v), y1: 120, x2: X(v), y2: 124, stroke: '#888' })); const t = el('text', { x: X(v), y: 136, 'text-anchor': 'middle', 'font-size': 10 }); t.textContent = `${Math.round(v * 100)}%`; hist.append(t); }
+      hist.append(el('line', { x1: X(truth), y1: 8, x2: X(truth), y2: 120, stroke: '#333', 'stroke-dasharray': '3 3' }));
+      const tt = el('text', { x: X(truth) + 3, y: 16, 'font-size': 10 }); tt.textContent = '실제 비율'; hist.append(tt);
+      const cnt = {}; rec.forEach((r) => { const b = Math.round(r.v * 30); cnt[b] = (cnt[b] || 0) + 1; });
+      const step = Math.min(7, 100 / Math.max(1, ...Object.values(cnt)));
+      const stack = {};
+      rec.forEach((r) => { const b = Math.round(r.v * 30); const h = (stack[b] = (stack[b] || 0) + 1); hist.append(el('circle', { cx: X(b / 30), cy: 120 - h * step, r: Math.min(3.2, step / 2), fill: COLOR[r.m] })); });
+    }
+    function draw(m) {
+      let idx;
+      if (m === 'early') idx = order.slice(0, 30).map((p) => pop.indexOf(p));
+      else if (m === 'rand') { const all = pop.map((_, i) => i); for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; } idx = all.slice(0, 30); }
+      else { idx = []; for (let c = 0; c < 10; c++) { const cls = pop.map((p, i) => (p.c === c ? i : -1)).filter((i) => i >= 0); for (let n = 0; n < 3; n++) idx.push(cls.splice(Math.floor(Math.random() * cls.length), 1)[0]); } }
+      const v = idx.filter((i) => pop[i].eat).length / 30;
+      rec.push({ m, v }); if (rec.length > 60) rec.shift();
+      paint(new Set(idx)); drawHist();
+      $('[data-last]').textContent = `${Math.round(v * 30)} / 30 = ${(v * 100).toFixed(1)}%`;
+      const same = rec.filter((r) => r.m === m), avg = same.reduce((a, r) => a + r.v, 0) / same.length;
+      say.textContent = m === 'early'
+        ? `일찍 온 30명은 몇 번을 뽑아도 같은 학생이라 늘 ${(v * 100).toFixed(1)}%예요. 실제(${(truth * 100).toFixed(1)}%)보다 ${((v - truth) * 100).toFixed(1)}%p 높아요. 표본을 여러 번 뽑아도 고쳐지지 않는 치우침, 이것이 표본의 편향이에요.`
+        : `${NAME[m]}: 이번 ${(v * 100).toFixed(1)}%, 이 방법으로 ${same.length}번 뽑은 평균 ${(avg * 100).toFixed(1)}%. 한 번 한 번은 들쭉날쭉해도 실제 비율(${(truth * 100).toFixed(1)}%) 둘레에 모여요.`;
+    }
+    root.querySelectorAll('[data-m]').forEach((b) => b.addEventListener('click', () => draw(b.dataset.m)));
+    $('[data-clear]').addEventListener('click', () => { rec = []; paint(new Set()); drawHist(); $('[data-last]').textContent = '-'; });
+    paint(new Set()); drawHist();
+  }
+  document.querySelectorAll('[data-biassim]').forEach(setup);
+</script>

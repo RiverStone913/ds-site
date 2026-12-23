@@ -1,5 +1,6 @@
 ---
 import Lesson from '../../../layouts/Lesson.astro';
+import HistSim from '../../../components/HistSim.astro';
 import Callout from '../../../components/Callout.astro';
 import Quiz from '../../../components/Quiz.astro';
 import Short from '../../../components/Short.astro';
@@ -110,6 +111,11 @@ plt.show()`;
 상자 그림:
 새 질문: `} />
   </Activity>
+  <h3>직접 바꿔 보기: 히스토그램의 구간 폭</h3>
+  <p>히스토그램은 구간(계급)의 폭을 어떻게 정하느냐에 따라 모양이 달라 보여요. 폭을 넓혔다 좁혔다 하며 분포가 가장 잘 드러나는 폭을 찾아보세요. 판다스에서는 <code>sns.histplot(..., bins=12)</code>처럼 구간 수를 정해요.</p>
+  <HistSim id="d11p1-hist" />
+  <Memo id="d11p1-sim" label="구간 폭이 너무 넓을 때와 너무 좁을 때 각각 무엇이 문제였나요? 가장 알맞다고 본 폭과 그 까닭도 적어요." rows={3} />
+
   <Quiz q="'금요일마다 판매량이 늘어나는가?'를 확인하려면 어떤 그래프와 처리가 가장 알맞을까요?" options={['다이아몬드 무게의 히스토그램', '요일별로 판매량을 묶어 견주는 막대그래프(또는 날짜별 선그래프에서 금요일 표시)', '기온과 판매량의 산점도']} answer={1}>
     질문에 맞게 데이터를 묶고 그래프를 골라요. 요일은 범주형이라, 다음 시간에 배우는 막대그래프로 견주면 돼요. 직접 <code>df.groupby('요일')['판매량'].sum()</code>을 해 보세요.
   </Quiz>
