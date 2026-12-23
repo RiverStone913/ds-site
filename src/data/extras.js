@@ -1,7 +1,7 @@
-// 차시 끝 "더 해 보기"의 내용(정보). 학생이 차시마다 스스로 고른다 [사용자 2026-12-17].
+// 차시 끝 "더 해 보기"의 내용(데이터 과학). 학생이 차시마다 스스로 고른다 [사용자 2026-12-17].
 // - 기본 다지기: 구문 카드(설명 + 예시 코드 + 바로 풀어 보는 작은 연습). 코드 문제 옆 "구문 도움말" 단추도 이 차시의 카드를 연다.
 // - 심화 도전: 수업 내용을 넓히는 과제 하나. 학생이 사이트에 글·코드로 내면 기록 서버의 "심화제출" 시트에 쌓인다.
-// 내용은 Claude 초안 → 선생님 검토(2026-12-17). 카드의 연습은 채점 문항 수(questions.json)에 들어가지 않는다.
+// 내용은 Claude 초안(2026-12-23, 선생님 검토 전). 카드의 연습은 채점 문항 수(questions.json)에 들어가지 않는다.
 //
 // SYNTAX[id] = { title, body(HTML 조금), code, q, answer(여러 답은 |), explain }
 // PAGE_SYNTAX[쪽] = [카드 id…]   CHALLENGE[쪽] = { title, task(HTML), starter?(코드), check(교사용 볼 점) }
@@ -10,10 +10,413 @@
 export const CH_NOTE = '코랩에서 실행해 본 코드와 결과를 붙여 넣어도 돼요.';
 
 export const SYNTAX = {
+  'read-csv': {
+    title: 'CSV 불러오기: pd.read_csv, head, shape',
+    body: '<code>pd.read_csv(주소)</code>로 표를 불러와 데이터프레임(df)에 담아요. <code>df.head()</code>는 앞 5줄, <code>df.shape</code>는 (행 수, 열 수)예요. 한글이 깨지면 <code>encoding="cp949"</code>를 넣어요.',
+    code: "import pandas as pd\ndf = pd.read_csv('https://riverstone913.github.io/ds-site/data/store.csv')\nprint(df.shape)   # (180, 8)\ndf.head()",
+    q: 'df.shape 가 (180, 8)이면 행(줄)은 몇 개인가요?', answer: '180',
+    explain: '앞이 행 수, 뒤가 열(속성) 수예요.',
+  },
+  'col-select': {
+    title: '열 꺼내기: df["열"]과 df[["열", "열"]]',
+    body: '열 하나는 <code>df["판매량"]</code>(시리즈), 여러 열은 이름 목록을 한 번 더 감싼 <code>df[["상품", "판매량"]]</code>(표)로 꺼내요. 이름은 띄어쓰기까지 똑같이 써요.',
+    code: "s = df['판매량']             # 열 하나\nt = df[['상품', '판매량']]   # 열 두 개\nprint(df.columns)            # 열 이름 목록",
+    q: '열 두 개를 표로 꺼낼 때 대괄호는 몇 겹으로 쓰나요? 수로 적어요.', answer: '2|두|두 겹',
+    explain: '바깥 대괄호는 꺼내기, 안쪽 대괄호는 이름 목록(리스트)이에요.',
+  },
+  'filter': {
+    title: '조건으로 줄 고르기: df[조건]',
+    body: '<code>df[df["기온"] &gt;= 28]</code>처럼 조건이 참인 줄만 골라요. 조건 두 개는 <code>&amp;</code>(그리고), <code>|</code>(또는)로 잇고 조건마다 괄호를 씌워요.',
+    code: "hot = df[df['기온'] >= 28]\nice = df[(df['상품'] == '아이스크림') & (df['기온'] >= 28)]\nprint(len(hot), len(ice))",
+    q: '조건 두 개를 "그리고"로 이을 때 쓰는 기호는? (and 가 아니에요)', answer: '&',
+    explain: '판다스에서는 and 대신 &, or 대신 | 를 쓰고 조건마다 괄호를 씌워요.',
+  },
+  'describe': {
+    title: '통계 요약: mean, median, mode, std, describe',
+    body: '<code>s.mean()</code> 평균, <code>s.median()</code> 중앙값, <code>s.mode()</code> 최빈값, <code>s.std(ddof=0)</code> 표준 편차(교과서 정의), <code>df.describe()</code>는 한꺼번에 보여 줘요.',
+    code: "s = pd.Series([1, 2, 3, 10])\nprint(s.mean(), s.median())   # 4.0 2.5",
+    q: 'pd.Series([1, 2, 3, 10]).median() 의 값은?', answer: '2.5',
+    explain: '가운데 두 값 2와 3의 평균이에요. 평균(4.0)은 10 때문에 커졌어요.',
+  },
+  'groupby': {
+    title: '무리별로 계산하기: groupby',
+    body: '<code>df.groupby("상품")["판매량"].mean()</code>은 상품마다 판매량 평균을 구해요. <code>sum()</code>, <code>count()</code>도 같은 방법이에요. 두 속성으로 묶은 결과는 <code>unstack()</code>으로 표 모양이 돼요.',
+    code: "t = pd.DataFrame({'반': ['1', '1', '2'], '점수': [80, 90, 70]})\nprint(t.groupby('반')['점수'].mean())",
+    q: '위 코드에서 1반의 평균 점수는?', answer: '85|85.0',
+    explain: '1반은 80과 90이라 평균 85예요.',
+  },
+  'isnull': {
+    title: '결측치: isnull, dropna, fillna',
+    body: '<code>df.isnull().sum()</code>은 열마다 빈칸 수를 세요. <code>df.dropna()</code>는 빈칸이 있는 줄을 지우고, <code>s.fillna(값)</code>은 빈칸을 채워요. 결과를 다시 담아야 바뀌어요.',
+    code: "s = pd.Series([1, None, 3])\nprint(s.isnull().sum())   # 1\ns = s.fillna(s.median())\nprint(s.tolist())          # [1.0, 2.0, 3.0]",
+    q: 'pd.Series([1, None, 3, None]).isnull().sum() 의 값은?', answer: '2',
+    explain: 'None 두 칸이 빈칸(NaN)으로 세어져요.',
+  },
+  'quantile-iqr': {
+    title: '사분 범위로 이상치 찾기: quantile',
+    body: '<code>q1 = s.quantile(0.25)</code>, <code>q3 = s.quantile(0.75)</code>, 사분 범위 <code>iqr = q3 - q1</code>. <code>q3 + 1.5 × iqr</code>보다 크거나 <code>q1 − 1.5 × iqr</code>보다 작으면 이상치 후보예요.',
+    code: "q1, q3 = df['판매량'].quantile([0.25, 0.75])\niqr = q3 - q1\nprint(df[df['판매량'] > q3 + 1.5 * iqr])",
+    q: 'q1 = 10, q3 = 20일 때 위쪽 경계(q3 + 1.5 × 사분 범위)는?', answer: '35',
+    explain: '사분 범위 10 × 1.5 = 15, 20 + 15 = 35예요.',
+  },
+  'minmax': {
+    title: '최소-최대 정규화',
+    body: '<code>(x − 최솟값) ÷ (최댓값 − 최솟값)</code>으로 값을 0~1로 맞춰요. 판다스로는 <code>(s - s.min()) / (s.max() - s.min())</code>예요.',
+    code: "s = pd.Series([10, 20, 30])\nprint(((s - s.min()) / (s.max() - s.min())).tolist())   # [0.0, 0.5, 1.0]",
+    q: '값 10, 20, 30을 최소-최대 정규화하면 20은 얼마가 되나요?', answer: '0.5',
+    explain: '(20 − 10) ÷ (30 − 10) = 0.5예요.',
+  },
+  'merge': {
+    title: '두 표 통합: pd.merge',
+    body: '<code>pd.merge(a, b, on="학번")</code>은 공통 속성으로 두 표를 이어요. <code>how="inner"</code>(기본)는 양쪽에 다 있는 줄만, <code>how="left"</code>는 왼쪽 표의 줄을 모두 남겨요.',
+    code: "a = pd.DataFrame({'학번': [1, 2, 3], '이름': ['가', '나', '다']})\nb = pd.DataFrame({'학번': [1, 3], '동아리': ['코딩', '밴드']})\nprint(pd.merge(a, b, on='학번'))               # 2줄\nprint(pd.merge(a, b, on='학번', how='left'))   # 3줄",
+    q: '양쪽 표에 모두 있는 줄만 남기는 how 값은?', answer: 'inner',
+    explain: 'inner 는 교집합, left 는 왼쪽 표 기준이에요.',
+  },
+  'plot-basic': {
+    title: '그래프 네 가지: hist, scatter, plot, boxplot',
+    body: '분포는 <code>plt.hist</code>, 두 수치의 관계는 <code>plt.scatter</code>, 시간에 따른 변화는 <code>plt.plot</code>, 퍼짐과 이상치는 <code>plt.boxplot</code>이나 <code>df.boxplot()</code>. 칸 끝에 <code>plt.show()</code>를 한 번 써요.',
+    code: "import matplotlib.pyplot as plt\nplt.scatter(df['기온'], df['판매량'])\nplt.xlabel('기온'); plt.ylabel('판매량')\nplt.show()",
+    q: '두 수치형 속성 사이의 관계를 볼 때 알맞은 그래프는? (산점도, 히스토그램, 원그래프 가운데)', answer: '산점도',
+    explain: '점 하나가 한 줄(관측)이고, 점들의 흐름으로 관계를 봐요.',
+  },
+  'value-counts': {
+    title: '범주 세기: value_counts',
+    body: '<code>s.value_counts()</code>는 범주마다 몇 개인지 세요. <code>normalize=True</code>를 넣으면 비율이 나와요. <code>.plot(kind="bar")</code>로 바로 막대그래프를 그려요.',
+    code: "s = pd.Series(['A', 'B', 'A', 'A'])\nprint(s.value_counts())          # A 3, B 1\nprint(s.value_counts(normalize=True))",
+    q: "pd.Series(['A', 'B', 'A', 'A']).value_counts(normalize=True) 에서 A의 값은?", answer: '0.75',
+    explain: '4개 가운데 3개라 0.75예요.',
+  },
+  'new-col': {
+    title: '새 속성 만들기: df["새 열"] = 계산',
+    body: '기존 열로 계산한 값을 새 열 이름에 넣으면 속성이 하나 생겨요. 예: <code>df["가족 수"] = df["sibsp"] + df["parch"] + 1</code>.',
+    code: "t = pd.DataFrame({'sibsp': [1, 0], 'parch': [2, 0]})\nt['가족 수'] = t['sibsp'] + t['parch'] + 1\nprint(t)",
+    q: 'sibsp가 1, parch가 2인 승객의 가족 수(본인 포함)는?', answer: '4',
+    explain: '1 + 2 + 1(본인) = 4예요.',
+  },
+  'corr': {
+    title: '상관 계수: corr',
+    body: '<code>df[["기온", "판매량"]].corr()</code>는 피어슨 상관 계수 표를 줘요. −1~1이며 부호는 방향, 크기는 세기예요. 직선 관계만 재므로 산점도와 함께 봐요.',
+    code: "t = pd.DataFrame({'x': [1, 2, 3, 4], 'y': [2, 4, 6, 8]})\nprint(t.corr())",
+    q: '위 코드에서 x와 y의 상관 계수는?', answer: '1|1.0',
+    explain: 'y가 x의 두 배로 정확히 직선 위에 있어 1이에요. 자기 자신과의 상관(대각선)도 늘 1이에요.',
+  },
+  'ols': {
+    title: '통계적 회귀: statsmodels OLS',
+    body: '<code>X = sm.add_constant(df[["기온"]])</code>로 절편 칸을 붙이고, <code>sm.OLS(y, X).fit()</code>으로 학습해요. <code>summary()</code>에서 R-squared, coef, P&gt;|t|를 읽어요. 식으로 쓰는 <code>ols("y ~ x", data=df)</code>도 같은 일을 해요.',
+    code: "import statsmodels.api as sm\nX = sm.add_constant(bike[['기온']])\nresult = sm.OLS(bike['대여량'], X).fit()\nprint(result.rsquared, result.params)",
+    q: 'OLS에 절편(const)을 넣어 주는 함수 이름은? (sm. 다음)', answer: 'add_constant',
+    explain: '절편 칸이 없으면 직선이 원점을 지나도록 억지로 맞춰져요.',
+  },
+  'sklearn-fit': {
+    title: '사이킷런 모델: fit과 predict',
+    body: '<code>model = LinearRegression()</code> → <code>model.fit(X, y)</code>로 학습 → <code>model.predict(새 X)</code>로 예측해요. X는 표(대괄호 두 겹), y는 열 하나예요. 계수는 <code>model.coef_</code>, 절편은 <code>model.intercept_</code>.',
+    code: "from sklearn.linear_model import LinearRegression\nm = LinearRegression().fit(ads[['광고비']], ads['매출액'])\nprint(m.coef_, m.intercept_)\nprint(m.predict(pd.DataFrame({'광고비': [12]})))",
+    q: '학습한 모델로 새 값을 예측하는 메서드 이름은?', answer: 'predict',
+    explain: 'fit은 학습, predict는 예측이에요.',
+  },
+  'split': {
+    title: '훈련·테스트 나누기: train_test_split',
+    body: '<code>train_test_split(X, y, test_size=0.3, random_state=2027)</code>은 30%를 테스트용으로 떼어 내요. random_state를 같게 하면 누가 해도 같게 나뉘어요. 시간 순서가 있는 데이터는 섞지 말고 연도로 나눠요.',
+    code: "from sklearn.model_selection import train_test_split\nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.3, random_state=2027)\nprint(len(X_train), len(X_test))",
+    q: '100줄을 test_size=0.3으로 나누면 훈련 데이터는 몇 줄인가요?', answer: '70',
+    explain: '30줄이 테스트, 70줄이 훈련이에요.',
+  },
+  'metrics': {
+    title: '오차 재기: MAE, MSE, R²',
+    body: '<code>mean_absolute_error(실제, 예측)</code>, <code>mean_squared_error(실제, 예측)</code>는 작을수록, <code>r2_score(실제, 예측)</code>는 1에 가까울수록 좋아요. 반드시 테스트 데이터로 재요.',
+    code: "from sklearn.metrics import mean_squared_error\nprint(mean_squared_error([3, 5, 8], [2, 6, 6]))   # (1 + 1 + 4) / 3 = 2.0",
+    q: '실제 3, 5, 8 / 예측 2, 6, 6 일 때 MSE는?', answer: '2|2.0',
+    explain: '오차 1, −1, 2를 제곱하면 1, 1, 4, 평균 2예요.',
+  },
+  'kmeans': {
+    title: 'k-평균 군집: KMeans',
+    body: '<code>km = KMeans(n_clusters=4, n_init=10, random_state=1234).fit(X)</code>. 군집 번호는 <code>km.labels_</code>, 중심은 <code>km.cluster_centers_</code>, 관성은 <code>km.inertia_</code>예요. 군집 번호는 실행마다 바뀔 수 있어 평균으로 해석해요.',
+    code: "from sklearn.cluster import KMeans\nkm = KMeans(n_clusters=4, n_init=10, random_state=1234).fit(X)\nscore['군집'] = km.labels_\nprint(score.groupby('군집').mean(numeric_only=True))",
+    q: '각 데이터의 군집 번호가 담긴 속성 이름은? (km. 다음)', answer: 'labels_',
+    explain: '끝에 밑줄(_)이 붙은 속성은 학습한 뒤에 생기는 결과예요.',
+  },
+  'silhouette': {
+    title: '실루엣 계수: silhouette_score',
+    body: '<code>silhouette_score(X, km.labels_)</code>는 모든 데이터의 실루엣 계수 평균이에요. −1~1이며 1에 가까울수록 잘 묶였어요. k를 바꿔 가며 가장 큰 값을 찾아요.',
+    code: "from sklearn.metrics import silhouette_score\nfor k in range(2, 7):\n    km = KMeans(n_clusters=k, n_init=10, random_state=1234).fit(X)\n    print(k, round(silhouette_score(X, km.labels_), 3))",
+    q: '실루엣 계수가 가질 수 있는 가장 큰 값은?', answer: '1',
+    explain: '자기 군집과의 거리 a가 0에 가깝고 다른 군집과의 거리 b가 클수록 1에 가까워져요.',
+  },
+  'scaler': {
+    title: '표준화: StandardScaler',
+    body: '<code>StandardScaler().fit_transform(X)</code>는 열마다 (값 − 평균) ÷ 표준 편차로 바꿔 평균 0, 표준 편차 1로 맞춰요. 단위와 크기가 다른 속성으로 거리를 잴 때 써요.',
+    code: "from sklearn.preprocessing import StandardScaler\nXs = StandardScaler().fit_transform(X_raw)\nprint(Xs.mean(axis=0).round(3))   # 모두 0",
+    q: '표준화한 뒤 각 열의 평균은?', answer: '0',
+    explain: '평균을 빼서 가운데를 0으로 옮겼기 때문이에요.',
+  },
+  'apriori': {
+    title: '연관 분석: TransactionEncoder, apriori, association_rules',
+    body: '거래 목록 → <code>TransactionEncoder</code>로 원-핫 표 → <code>apriori(df, min_support=0.1, use_colnames=True)</code>로 빈발 항목 집합 → <code>association_rules(freq, metric="confidence", min_threshold=0.5)</code>로 규칙.',
+    code: "from mlxtend.frequent_patterns import apriori, association_rules\nfreq = apriori(df, min_support=0.1, use_colnames=True)\nrules = association_rules(freq, metric='lift', min_threshold=1)\nrules.sort_values('lift', ascending=False).head()",
+    q: 'apriori에서 최소 지지도를 정하는 인자 이름은?', answer: 'min_support',
+    explain: 'min_support보다 지지도가 작은 묶음은 빈발 항목 집합에서 빠져요.',
+  },
+  'shift-melt': {
+    title: '모양 바꾸기: shift와 melt',
+    body: '<code>s.shift(1)</code>은 값을 한 칸 아래로 밀어 "지난해 값" 속성을 만들어요(첫 칸은 빈칸). <code>df.melt(id_vars="항목", var_name="연도", value_name="값")</code>은 가로로 펼친 표를 세로로 바꿔요.',
+    code: "s = pd.Series([100, 103, 105], index=[2023, 2024, 2025])\nprint(s.shift(1))   # NaN, 100, 103",
+    q: 'pd.Series([100, 103, 105]).shift(1) 의 두 번째 값은?', answer: '100|100.0',
+    explain: '한 칸씩 밀려 두 번째 자리에 첫 번째 값(100)이 와요.',
+  },
 };
 
 export const PAGE_SYNTAX = {
+  d02p1: ['read-csv', 'col-select', 'filter'],
+  d05p2: ['read-csv', 'col-select'],
+  d06p1: ['merge', 'groupby'],
+  d09p2: ['describe', 'filter'],
+  d10p1: ['isnull', 'groupby'],
+  d10p2: ['quantile-iqr', 'minmax', 'plot-basic'],
+  d10p3: ['isnull', 'quantile-iqr', 'minmax'],
+  d11p1: ['plot-basic', 'describe'],
+  d11p2: ['value-counts', 'groupby'],
+  d12p1: ['value-counts', 'plot-basic'],
+  d12p2: ['new-col', 'groupby'],
+  d12p3: ['groupby', 'plot-basic'],
+  d13p3: ['corr', 'sklearn-fit', 'metrics'],
+  d14p1: ['corr', 'ols'],
+  d14p2: ['ols', 'split', 'metrics'],
+  d16p1: ['kmeans', 'silhouette'],
+  d16p2: ['kmeans', 'groupby'],
+  d16p3: ['kmeans', 'silhouette'],
+  d18p1: ['apriori'],
+  d18p2: ['apriori', 'filter'],
+  d20p2: ['split', 'metrics', 'plot-basic'],
+  d21p2: ['shift-melt', 'plot-basic'],
+  d21p3: ['shift-melt', 'sklearn-fit', 'metrics'],
+  d22p1: ['groupby', 'filter'],
+  d22p2: ['scaler', 'kmeans', 'silhouette'],
+  d23p2: ['read-csv', 'split', 'kmeans'],
 };
 
+const STORE = "store = pd.read_csv('https://riverstone913.github.io/ds-site/data/store.csv')";
+
 export const CHALLENGE = {
+  d02p1: {
+    title: '매점 데이터에 내 질문 세 개',
+    task: 'store.csv로 내가 궁금한 질문 세 개를 정하고, 각각을 판다스 코드 한두 줄로 답해요. 예: "비 온 날만 고르면 몇 줄일까?", "판매량이 가장 많은 줄은?" 질문, 코드, 답을 함께 적어요.',
+    starter: "import pandas as pd\n" + STORE,
+    check: '질문이 데이터의 열로 답할 수 있는가, 조건 고르기·열 꺼내기를 바르게 썼는가',
+  },
+  d03p1: {
+    title: '뉴스 속 데이터 과학 찾기',
+    task: '최근 뉴스에서 데이터로 결정을 내리거나 문제를 푼 사례 하나를 찾아, <b>어떤 데이터</b>로 <b>무엇을 알아냈고</b> <b>어떤 결정</b>을 했는지 세 줄로 정리해요. 기사 주소도 적어요.',
+    check: '데이터·분석·결정의 세 요소가 드러나는가, 출처가 있는가',
+  },
+  d04p1: {
+    title: '우리 반 자리 배치를 데이터로 정한다면',
+    task: '자리 배치를 데이터 기반으로 정한다고 할 때, 기준 두 가지와 필요한 데이터, 모으는 방법, 걱정되는 점(개인 정보, 공정성)을 적어요.',
+    check: '기준과 데이터가 맞물리는가, 데이터가 결정을 대신하지 못하는 부분을 인식했는가',
+  },
+  d05p1: {
+    title: '한 가지 대상을 세 형태로',
+    task: '좋아하는 장소 하나를 정형 데이터(표), 반정형 데이터(JSON 한 덩어리), 비정형 데이터(글이나 사진 설명)로 각각 나타내 보세요. JSON은 직접 써 봐요.',
+    starter: '{\n  "이름": "",\n  "위치": {"위도": 0, "경도": 0},\n  "태그": []\n}',
+    check: '세 형태의 차이를 이해하고 같은 대상을 바꿔 나타냈는가',
+  },
+  d05p2: {
+    title: '속성 하나 더 만들기',
+    task: 'store.csv에 "매출액 = 가격 × 판매량" 속성을 새로 만들고, 상품별 매출액 합계를 구해요. 판매량 1위와 매출액 1위 상품이 같은지 견주고 까닭을 적어요.',
+    starter: "import pandas as pd\n" + STORE + "\nstore['매출액'] = store['가격'] * store['판매량']",
+    check: '새 속성 만들기와 groupby 합계, 두 기준의 순위 차이를 해석했는가',
+  },
+  d06p1: {
+    title: '학교 데이터베이스 설계하기',
+    task: '학교 도서관을 데이터베이스로 만든다면 필요한 데이터셋(표) 세 개와 각 표의 속성, 표끼리 잇는 공통 속성(키)을 적어요. 이름 대신 키를 쓰는 까닭도 써요.',
+    check: '표 사이의 키가 올바른가, 중복 없이 나누었는가',
+  },
+  d07p1: {
+    title: '데이터 기반 서비스 하나 해부하기',
+    task: '내가 자주 쓰는 앱 하나가 나에 대해 모을 것 같은 데이터를 다섯 가지 적고, 그 데이터로 앱이 할 수 있는 일과 내가 지킬 수 있는 설정(개인 정보 설정 등)을 찾아 적어요.',
+    check: '수집 데이터와 활용을 구체적으로 연결했는가, 이용자로서 할 수 있는 일을 찾았는가',
+  },
+  d08p1: {
+    title: '10년 뒤 내 직업의 데이터',
+    task: '희망 직업에서 10년 뒤 쓰일 데이터와 분석 방법을 상상해 한 문단으로 써요. 지금 고등학생으로서 준비할 수 있는 것 두 가지도 적어요.',
+    check: '직업 맥락에 맞는 데이터·분석을 구체적으로 떠올렸는가',
+  },
+  d09p1: {
+    title: '편향 없는 설문 설계',
+    task: '"우리 학교 학생들의 하루 수면 시간"을 조사하는 설문을 설계해요. 누구에게(표본), 어떻게(방법), 몇 명에게 물을지와, 생길 수 있는 편향 두 가지와 줄이는 방법을 적어요.',
+    check: '표본의 대표성, 질문 문구의 편향을 고려했는가',
+  },
+  d09p2: {
+    title: '상품별로 대푯값 견주기',
+    task: 'store.csv에서 상품마다 판매량의 평균과 중앙값을 구해 표로 만들고, 둘의 차이가 가장 큰 상품을 찾아 그 까닭을 데이터로 설명해요.',
+    starter: "import pandas as pd\n" + STORE + "\nstore.groupby('상품')['판매량'].agg(['mean', 'median'])",
+    check: '평균과 중앙값의 차이를 이상치와 연결해 설명했는가',
+  },
+  d10p1: {
+    title: '결측치 채우기 방법 하나 더',
+    task: '판매량 결측치를 "같은 요일, 같은 상품의 평균"으로 채우는 코드를 짜고, 수업의 중앙값 방법과 결과를 견줘요.',
+    starter: "import pandas as pd\n" + STORE,
+    check: 'groupby와 조건으로 알맞은 값을 구했는가, 방법에 따른 차이를 해석했는가',
+  },
+  d10p2: {
+    title: '표준화와 정규화 견주기',
+    task: 'contest.csv의 네 심사 점수를 최소-최대 정규화와 표준화((값 − 평균) ÷ 표준 편차) 두 방법으로 바꿔 각각 합계 1위를 구해요. 1위가 같은지, 다르면 왜인지 적어요.',
+    starter: "import pandas as pd\nc = pd.read_csv('https://riverstone913.github.io/ds-site/data/contest.csv')",
+    check: '두 변환을 바르게 계산했는가, 결과 차이를 해석했는가',
+  },
+  d10p3: {
+    title: '전처리 기록서',
+    task: '내 데이터의 전처리 과정을 "처리 전 행 수 → 처리한 것과 까닭 → 처리 후 행 수" 꼴의 기록서로 정리해요. 다른 사람이 내 기록만 보고 똑같이 할 수 있게 써요.',
+    check: '재현할 수 있을 만큼 구체적인가, 처리마다 까닭이 있는가',
+  },
+  d11p1: {
+    title: '그래프 바꿔 그리기',
+    task: 'diamonds에서 캐럿과 가격의 산점도를 그린 뒤, 가격에 로그(<code>np.log</code>)를 씌워 다시 그려요. 두 그래프에서 관계가 어떻게 다르게 보이는지 적어요.',
+    starter: "import seaborn as sns, numpy as np, matplotlib.pyplot as plt\nd = sns.load_dataset('diamonds')",
+    check: '로그 변환이 관계를 직선에 가깝게 만든다는 점을 관찰했는가',
+  },
+  d11p2: {
+    title: '오해를 부르는 그래프 고치기',
+    task: '세로축을 0이 아닌 곳에서 시작한 막대그래프를 일부러 그려 차이를 부풀려 보고, 같은 데이터를 바르게 그린 그래프와 나란히 놓아 무엇이 달라 보이는지 적어요.',
+    check: '축 조작의 효과를 이해하고 바른 그래프를 그렸는가',
+  },
+  d12p1: {
+    title: '다른 속성 탐색하기',
+    task: 'titanic에서 수업에서 다루지 않은 속성(embarked, deck 등) 하나를 골라 결측치와 분포를 살피고, 알맞은 그래프로 그려 한 문장으로 해석해요.',
+    starter: "import seaborn as sns\nt = sns.load_dataset('titanic')",
+    check: '속성의 종류에 맞는 그래프를 골랐는가, 결측치를 확인했는가',
+  },
+  d12p2: {
+    title: '혼자 탄 승객은 왜 덜 살았을까?',
+    task: '혼자 탄 승객(가족 수 1)과 아닌 승객을 객실 등급별로 나눠 생존 비율을 견줘요. "혼자라서 덜 살았다"는 주장이 등급을 함께 보면 어떻게 달라지는지 적어요.',
+    starter: "import seaborn as sns\nt = sns.load_dataset('titanic')\nt['가족 수'] = t['sibsp'] + t['parch'] + 1",
+    check: '제3의 변수(등급)를 통제해 관계를 다시 해석했는가',
+  },
+  d12p3: {
+    title: '같은 질문, 세 가지 답',
+    task: '"diamonds에서 품질(cut)이 좋을수록 비쌀까?"를 평균 가격, 중앙 가격, 같은 캐럿대(예: 0.9~1.1)만 골라 본 가격의 세 방법으로 답하고, 어느 방법이 질문에 가장 알맞은지 근거를 들어 써요.',
+    starter: "import seaborn as sns\nd = sns.load_dataset('diamonds')",
+    check: '방법에 따라 결론이 달라지는 것을 보이고, 알맞은 방법을 논리적으로 골랐는가',
+  },
+  d13p1: {
+    title: '분석 도구 견주기 체험',
+    task: '코답(codap.concord.org)과 코랩에서 같은 데이터(store.csv)로 기온-판매량 산점도를 각각 그려 보고, 걸린 시간과 편한 점, 아쉬운 점을 표로 견줘요.',
+    check: '두 도구의 특징을 실제 경험으로 견주었는가',
+  },
+  d13p2: {
+    title: '숨은 변수 찾기',
+    task: '상관관계는 높지만 인과 관계로 보기 어려운 예를 두 가지 만들고, 각각의 숨은 변수와 그 변수를 확인할 수 있는 데이터를 적어요.',
+    check: '숨은 변수가 두 변수 모두에 영향을 주는 구조를 설명했는가',
+  },
+  d13p3: {
+    title: '이상치 하나가 회귀 직선에 주는 영향',
+    task: 'ads.csv의 마지막 주 매출액을 14에서 40으로 바꿔 회귀 직선과 MAE, MSE, R²를 다시 구해요. 어느 지표가 가장 크게 변했는지와 까닭을 적어요.',
+    starter: "import pandas as pd, numpy as np\nads = pd.read_csv('https://riverstone913.github.io/ds-site/data/ads.csv')\nads.loc[9, '매출액'] = 40",
+    check: 'MSE가 큰 오차에 민감하다는 점을 수치로 확인했는가',
+  },
+  d14p1: {
+    title: '습도로만 회귀하면?',
+    task: 'bike.csv에서 독립 변수를 습도 하나로 바꿔 OLS를 하고, 기온 모델(R² 0.750)과 R², 회귀 계수, 유의 확률을 견줘 해석해요.',
+    starter: "import pandas as pd, statsmodels.api as sm\nbike = pd.read_csv('https://riverstone913.github.io/ds-site/data/bike.csv')",
+    check: 'R²가 낮아도 계수가 유의할 수 있음을 해석했는가',
+  },
+  d14p2: {
+    title: '원-핫 인코딩으로 모델 B 고치기',
+    task: '날씨를 <code>pd.get_dummies(bike["날씨"], prefix="날씨")</code>로 0/1 열로 바꿔 모델 B에 넣고, 테스트 MSE가 수업의 결과(약 5666.6)보다 나아지는지 확인해요.',
+    starter: "import pandas as pd\nbike = pd.read_csv('https://riverstone913.github.io/ds-site/data/bike.csv')\nd = pd.get_dummies(bike['날씨'], prefix='날씨', dtype=int)",
+    check: '범주형 변수를 알맞게 바꾸고 같은 기준(random_state)으로 견주었는가',
+  },
+  d15p1: {
+    title: '맨해튼 거리',
+    task: '두 점 사이를 가로, 세로로만 움직여 재는 "맨해튼 거리"(|x₁ − x₂| + |y₁ − y₂|)로 수업의 가·나·다 학생 거리를 다시 구하고, 유클리드 거리와 어느 쌍이 가장 가까운지가 같은지 견줘요.',
+    check: '두 거리 정의를 바르게 계산하고 차이를 이해했는가',
+  },
+  d15p2: {
+    title: '손으로 k-평균 한 바퀴',
+    task: '점 (1,1), (2,1), (8,8), (9,8), (1,2)와 처음 중심 (1,1), (9,8)로 k-평균을 한 바퀴(배정 → 중심 옮기기) 손으로 돌리고 새 중심을 적어요.',
+    check: '가까운 중심에 배정하고 평균으로 중심을 옮기는 과정을 바르게 했는가',
+  },
+  d16p1: {
+    title: '정규화가 필요한 군집',
+    task: 'store.csv에서 날짜별 "기온"과 "하루 판매량 합계"로 표를 만들고, 정규화하기 전과 후에 각각 k = 3으로 묶어 결과가 어떻게 달라지는지 적어요.',
+    starter: "import pandas as pd\n" + STORE + "\nday = store.groupby('날짜').agg(기온=('기온', 'mean'), 판매량=('판매량', 'sum')).dropna()",
+    check: '단위 차이가 군집에 주는 영향을 확인했는가',
+  },
+  d16p2: {
+    title: '새 학생은 어느 군집?',
+    task: '국어 88, 수학 60, 영어 85, 과학 58인 새 학생을 <code>km.predict</code>로 어느 군집에 넣는지 확인하고, 그 군집의 평균과 견줘 맞는 배정인지 판단해요.',
+    starter: "new = pd.DataFrame([[88, 60, 85, 58]], columns=['국어', '수학', '영어', '과학'])",
+    check: 'predict 결과를 군집 평균으로 해석했는가',
+  },
+  d16p3: {
+    title: '펭귄 데이터로 다시 해 보기',
+    task: 'seaborn의 penguins 데이터로 같은 실험을 해요. 결측치를 지우고, 수치 속성을 표준화한 뒤 k = 3으로 묶어 실제 종(species)과 교차표로 견줘요.',
+    starter: "import seaborn as sns\np = sns.load_dataset('penguins').dropna()",
+    check: '결측치 처리와 표준화를 했는가, 결과를 실제 종과 견주어 해석했는가',
+  },
+  d17p1: {
+    title: '향상도가 1보다 작은 규칙 만들기',
+    task: '거래 10건을 직접 지어내, 신뢰도는 0.6 이상인데 향상도는 1보다 작은 규칙이 생기게 만들어 보세요. 거래 목록과 계산 과정을 적어요.',
+    check: '결과 상품이 원래 인기가 많으면 향상도가 낮아진다는 원리를 이해했는가',
+  },
+  d17p2: {
+    title: '아프리오리 손으로 한 단계',
+    task: '수업의 6건 장바구니(빵, 우유, 잼, 시리얼)에서 최소 지지도 0.5로 하나짜리 묶음을 거른 뒤, 남은 상품으로 두 개짜리 묶음을 만들어 다시 거르는 과정을 표로 보여요.',
+    check: '아프리오리 원리로 후보를 줄이는 과정을 바르게 했는가',
+  },
+  d18p1: {
+    title: '최소 신뢰도 바꿔 보기',
+    task: '최소 지지도 0.1은 그대로 두고 최소 신뢰도를 0.3, 0.5, 0.7로 바꿔 규칙 수가 어떻게 달라지는지 표로 만들고, 매점에 알맞은 값을 골라 까닭을 적어요.',
+    check: '기준값과 규칙 수의 관계를 해석하고 목적에 맞게 골랐는가',
+  },
+  d18p2: {
+    title: '세 개짜리 묶음 규칙',
+    task: '조건이 상품 두 개인 규칙(예: 우유, 컵라면 → 삼각김밥)만 골라내 지지도와 함께 표로 만들고, 실제 매점에서 쓸 만한지 판단해요.',
+    starter: "two = rules[rules['antecedents'].apply(len) == 2]",
+    check: '규칙을 걸러 내고 지지도(근거의 양)까지 고려해 판단했는가',
+  },
+  d19p1: {
+    title: '지속 가능 발전 목표 하나에 데이터 연결하기',
+    task: '17개 목표 가운데 수업에서 다루지 않은 목표 하나를 골라, 공공데이터포털에서 관련 데이터셋 두 개를 찾아 이름, 주소, 그 데이터로 할 수 있는 분석을 적어요.',
+    check: '목표와 데이터, 분석 방법이 이어지는가',
+  },
+  d20p1: {
+    title: '주제 다듬기 세 단계',
+    task: '"우리 동네 교통"처럼 넓은 주제를 세 단계로 좁혀, 마지막에는 "무엇(종속 변수)을 무엇(독립 변수)으로 알아본다" 꼴의 문제 정의로 만들어요.',
+    check: '측정 가능한 문제로 구체화했는가',
+  },
+  d20p2: {
+    title: '날짜에서 속성 만들기',
+    task: 'power.csv의 일시에서 요일(<code>.dt.dayofweek</code>)과 주말 여부 속성을 만들어 랜덤 포레스트에 넣고, R²가 수업의 결과(0.899)보다 나아지는지 확인해요.',
+    starter: "import pandas as pd\npower = pd.read_csv('https://riverstone913.github.io/ds-site/data/power.csv')\npower['일시'] = pd.to_datetime(power['일시'])\npower['주말'] = (power['일시'].dt.dayofweek >= 5).astype(int)",
+    check: '날짜에서 의미 있는 속성을 만들고 같은 조건으로 견주었는가',
+  },
+  d21p1: {
+    title: '기준 연도 바꾸기',
+    task: 'cpi_real.csv의 총지수를 2020년 = 100 기준으로 다시 계산해요(각 해 ÷ 2020년 값 × 100). 2025년 값이 얼마가 되는지와, 기준 연도를 바꿔도 변하지 않는 것(상승률)을 확인해요.',
+    check: '지수의 기준 연도 변환과 상승률 불변을 이해했는가',
+  },
+  d21p2: {
+    title: '품목별 상승률 순위',
+    task: '2015~2025년 동안 품목별 지수가 몇 % 올랐는지 계산해 순위를 매기고, 가장 많이 오른 품목과 적게 오른 품목의 까닭을 뉴스에서 찾아 적어요.',
+    check: '세로 모양 데이터로 계산하고 실제 사건과 연결했는가',
+  },
+  d21p3: {
+    title: '모델 C 만들기',
+    task: '"지난해 지수"와 "지지난해 지수"를 함께 넣은 모델 C를 만들어 시험 기간 MAE를 모델 A, B와 견줘요. 데이터가 10개뿐일 때 속성을 늘리는 것의 위험도 적어요.',
+    starter: "t['지지난해지수'] = t['총지수'].shift(2)",
+    check: 'shift(2)로 속성을 만들고 같은 기간으로 견주었는가, 과적합 위험을 인식했는가',
+  },
+  d22p1: {
+    title: '시군구 수준으로 내려가 보기',
+    task: '실제 데이터에서 시도 하나를 골라 시군구별 질소산화물 배출량 상위 5곳과 각각의 가장 큰 배출원대분류를 찾아요.',
+    starter: "sido = real[real['시도'] == '경기도']",
+    check: '두 단계 groupby와 정렬로 답을 찾았는가',
+  },
+  d22p2: {
+    title: '크기의 함정 피하기',
+    task: '실제 데이터에서 시도마다 물질별 배출량을 그 시도의 다섯 물질 합으로 나눈 "비율 표"를 만들어 다시 군집 분석하고, 합계로 묶었을 때와 결과가 어떻게 다른지 적어요.',
+    starter: "ratio = real.div(real.sum(axis=1), axis=0)",
+    check: '비율로 바꿔 배출 모양으로 묶었는가, 두 결과를 견주어 해석했는가',
+  },
 };
