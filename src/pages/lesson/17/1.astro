@@ -1,5 +1,6 @@
 ---
 import Lesson from '../../../layouts/Lesson.astro';
+import AssocSim from '../../../components/AssocSim.astro';
 import Callout from '../../../components/Callout.astro';
 import Quiz from '../../../components/Quiz.astro';
 import Short from '../../../components/Short.astro';
@@ -63,6 +64,13 @@ const goals = [
   <Quiz q="빵 → 우유는 신뢰도가 0.8로 높은데 향상도는 0.96이에요. 어떻게 해석하나요?" options={['빵을 사면 우유를 살 가능성이 크게 높아진다', '우유는 원래 6건 가운데 5건에서 팔리는 인기 상품이라, 빵을 샀다고 우유를 살 가능성이 더 높아지지는 않는다', '향상도는 신뢰도보다 늘 크다']} answer={1}>
     신뢰도만 보면 속기 쉬워요. 누구나 사는 인기 상품은 어떤 상품과 짝지어도 신뢰도가 높게 나와요. 향상도가 1보다 커야 "함께 사는 경향이 있다"고 말할 수 있어요. 잼 → 빵의 향상도는 1 ÷ (5/6) = 1.2로 양의 연관이에요.
   </Quiz>
+
+  <h2 id="sim">직접 바꿔 보기</h2>
+  <p>위의 6건이 그대로 들어 있어요. 칸을 눌러 상품을 넣고 빼거나 거래를 더해 보며 세 지표가 어떻게 바뀌는지 봐요.</p>
+  <AssocSim id="d17p1-assoc" />
+  <Memo id="d17p1-sim" label="도전: 빵 → 우유의 향상도를 1보다 크게 만들려면 거래를 어떻게 바꾸면 될까요? 바꾼 방법과 그때의 세 지표를 적어요." rows={3} placeholder={`바꾼 방법:
+지지도:     신뢰도:     향상도:
+알게 된 것: `} />
 
   <Activity title="우리 반 장바구니" time="약 10분" kind="모둠">
     <p>모둠원마다 오늘 매점이나 편의점에서 산다면 고를 상품 두세 개를 적어 '거래'를 만들고, 마음에 드는 규칙 하나의 지지도·신뢰도·향상도를 계산해 봐요.</p>

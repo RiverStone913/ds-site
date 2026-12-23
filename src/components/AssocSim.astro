@@ -1,0 +1,115 @@
+---
+// 연관 분석: 장바구니(거래)를 직접 고치며 지지도·신뢰도·향상도가 어떻게 바뀌는지 본다. 서버 없이 브라우저에서만 돈다.
+// 처음 거래 6건은 Ⅲ-03-1 1차시 쪽의 예와 같다.
+const { id = 'assoc' } = Astro.props;
+const ITEMS = ['빵', '우유', '잼', '시리얼'];
+const START = [['빵', '우유'], ['빵', '우유', '잼'], ['우유', '시리얼'], ['빵', '잼'], ['빵', '우유', '시리얼'], ['빵', '우유']];
+---
+<div class="widget assim" data-assim={id} data-items={JSON.stringify(ITEMS)} data-start={JSON.stringify(START)}>
+  <p class="widget__q">장바구니를 바꾸며 연관 규칙의 세 지표 보기</p>
+  <p class="assim__lead">칸을 눌러 거래마다 산 상품을 넣고 빼요. 거래를 더하거나 지울 수도 있어요.</p>
+  <div class="assim__grid">
+    <div class="table-wrap">
+      <table class="assim__tx">
+        <thead><tr><th>거래</th>{ITEMS.map((t) => <th>{t}</th>)}<th></th></tr></thead>
+        <tbody data-rows></tbody>
+      </table>
+      <div class="btn-row">
+        <button type="button" class="btn btn--ghost" data-add>거래 더하기</button>
+        <button type="button" class="btn btn--ghost" data-reset>처음으로</button>
+      </div>
+    </div>
+    <div class="assim__side">
+      <p class="assim__rule">
+        <select data-k="a" aria-label="조건 상품">{ITEMS.map((t, i) => <option selected={i === 0}>{t}</option>)}</select>
+        →
+        <select data-k="b" aria-label="결과 상품">{ITEMS.map((t, i) => <option selected={i === 1}>{t}</option>)}</select>
+      </p>
+      <dl class="assim__nums">
+        <div><dt>지지도</dt><dd data-sup></dd></div>
+        <div><dt>신뢰도</dt><dd data-conf></dd></div>
+        <div><dt>향상도</dt><dd data-lift></dd></div>
+      </dl>
+      <div class="assim__bar" aria-hidden="true"><span class="assim__one"></span><span class="assim__fill" data-liftbar></span></div>
+      <p class="assim__scale"><span>0</span><span>1 (관계없음)</span><span>2 이상</span></p>
+    </div>
+  </div>
+  <p class="fb" data-say aria-live="polite"></p>
+</div>
+
+<style is:global>
+  .assim__lead { font-size: 0.92rem; margin: 0 0 8px; }
+  .assim__grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 14px; align-items: start; }
+  .assim__grid > * { min-width: 0; }
+  @media (max-width: 760px) { .assim__grid { grid-template-columns: minmax(0, 1fr); } }
+  .assim__tx { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+  .assim__tx th, .assim__tx td { border: 1px solid var(--line); padding: 4px 6px; text-align: center; }
+  .assim__tx button.cell { width: 100%; min-height: 30px; border: 0; border-radius: 6px; background: #fff; cursor: pointer; font: inherit; }
+  .assim__tx button.cell[aria-pressed="true"] { background: var(--mint); color: #fff; font-weight: 700; }
+  .assim__tx tr.hit-a td:first-child { box-shadow: inset 4px 0 0 var(--teal); }
+  .assim__tx tr.hit-ab td:first-child { box-shadow: inset 4px 0 0 var(--orange); }
+  .assim__tx button.del { border: 0; background: none; color: var(--text-soft); cursor: pointer; font-size: 1rem; }
+  .assim__rule { font-size: 1.05rem; font-weight: 700; margin: 0 0 8px; }
+  .assim select { padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; font: inherit; background: #fff; }
+  .assim__nums { margin: 0; display: grid; gap: 6px; }
+  .assim__nums div { display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+  .assim__nums dt { font-weight: 700; white-space: nowrap; }
+  .assim__nums dd { margin: 0; font-family: var(--mono); text-align: right; font-size: 0.85rem; }
+  .assim__bar { position: relative; height: 14px; margin-top: 12px; border-radius: 7px; background: var(--surface); border: 1px solid var(--line); overflow: hidden; }
+  .assim__fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--teal); }
+  .assim__one { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 2px; background: var(--text); z-index: 1; }
+  .assim__scale { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--text-soft); margin: 2px 0 0; }
+</style>
+
+<script>
+  function setup(root) {
+    const ITEMS = JSON.parse(root.dataset.items), START = JSON.parse(root.dataset.start);
+    const $ = (s) => root.querySelector(s);
+    const body = $('[data-rows]'), say = $('[data-say]'), sa = $('[data-k="a"]'), sb = $('[data-k="b"]');
+    let tx;
+    const f = (x) => (Number.isFinite(x) ? x.toFixed(2) : '—');
+    const jong = (w) => { const c = w.charCodeAt(w.length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 !== 0; };
+    const eul = (w) => w + (jong(w) ? '을' : '를'), ga = (w) => w + (jong(w) ? '이' : '가');
+    function reset() { tx = START.map((t) => new Set(t)); render(); }
+    function render() {
+      const A = sa.value, B = sb.value;
+      body.replaceChildren(...tx.map((t, i) => {
+        const tr = document.createElement('tr');
+        if (t.has(A) && t.has(B) && A !== B) tr.className = 'hit-ab'; else if (t.has(A)) tr.className = 'hit-a';
+        const th = document.createElement('td'); th.textContent = String(i + 1); tr.append(th);
+        ITEMS.forEach((it) => {
+          const td = document.createElement('td'); const b = document.createElement('button');
+          b.type = 'button'; b.className = 'cell'; b.setAttribute('aria-pressed', String(t.has(it)));
+          b.setAttribute('aria-label', `거래 ${i + 1} ${it}`); b.textContent = t.has(it) ? '✓' : '';
+          b.addEventListener('click', () => { t.has(it) ? t.delete(it) : t.add(it); render(); });
+          td.append(b); tr.append(td);
+        });
+        const td = document.createElement('td'); const d = document.createElement('button');
+        d.type = 'button'; d.className = 'del'; d.textContent = '✕'; d.setAttribute('aria-label', `거래 ${i + 1} 지우기`);
+        d.disabled = tx.length <= 2; d.addEventListener('click', () => { tx.splice(i, 1); render(); });
+        td.append(d); tr.append(td); return tr;
+      }));
+      const n = tx.length, nA = tx.filter((t) => t.has(A)).length, nB = tx.filter((t) => t.has(B)).length;
+      const nAB = tx.filter((t) => t.has(A) && t.has(B)).length;
+      const sup = nAB / n, conf = nA ? nAB / nA : NaN, pb = nB / n, lift = nA && nB ? conf / pb : NaN;
+      $('[data-sup]').textContent = `${nAB} ÷ ${n} = ${f(sup)}`;
+      $('[data-conf]').textContent = nA ? `${nAB} ÷ ${nA} = ${f(conf)}` : `${eul(A)} 산 거래가 없어요`;
+      $('[data-lift]').textContent = Number.isFinite(lift) ? `${f(conf)} ÷ (${nB} ÷ ${n}) = ${f(lift)}` : '—';
+      $('[data-liftbar]').style.width = `${Number.isFinite(lift) ? Math.min(lift, 2) / 2 * 100 : 0}%`;
+      say.dataset.state = '';
+      if (A === B) { say.textContent = '조건과 결과에 서로 다른 상품을 골라요.'; return; }
+      if (!Number.isFinite(lift)) { say.textContent = '조건이나 결과 상품을 산 거래가 없어서 향상도를 구할 수 없어요.'; return; }
+      let msg = `${eul(A)} 산 ${nA}건 가운데 ${nAB}건에서 ${B}도 샀어요. `;
+      if (lift > 1.05) msg += `향상도가 1보다 커서 함께 사는 경향(양의 연관)이 있어요.`;
+      else if (lift < 0.95) msg += `향상도가 1보다 작아서 오히려 덜 함께 사는 경향(음의 연관)이에요.`;
+      else msg += `향상도가 1에 가까워 서로 거의 관계없어요.`;
+      if (conf >= 0.6 && lift < 1) { msg += ` 신뢰도는 높지만 ${ga(B)} 원래 많이 팔리는 상품이라 그래요.`; say.dataset.state = 'ok'; }
+      say.textContent = msg;
+    }
+    $('[data-add]').addEventListener('click', () => { if (tx.length < 12) { tx.push(new Set()); render(); } });
+    $('[data-reset]').addEventListener('click', reset);
+    sa.addEventListener('change', render); sb.addEventListener('change', render);
+    reset();
+  }
+  document.querySelectorAll('[data-assim]').forEach(setup);
+</script>

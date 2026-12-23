@@ -1,0 +1,99 @@
+---
+// 과적합: 훈련 데이터 10개에 맞추는 곡선의 차수를 올리면 훈련 오차는 계속 줄지만 테스트 오차는 어느 순간부터 커진다.
+// 점은 가상 데이터(기온과 공유 자전거 대여량, 참값은 2차 곡선에 잡음을 더함)다. 서버 없이 브라우저에서만 돈다.
+const { id = 'overfit' } = Astro.props;
+const TRAIN = [[2, 149], [5.5, 262], [9, 317], [12, 305], [15.5, 346], [19, 361], [22, 401], [25.5, 378], [29, 385], [32.5, 276]];
+const TEST = [[3.5, 228], [7, 245], [10.5, 322], [14, 338], [17, 355], [20.5, 395], [24, 408], [27.5, 365], [31, 342], [34, 335]];
+---
+<div class="widget ofsim" data-ofsim={id} data-train={JSON.stringify(TRAIN)} data-test={JSON.stringify(TEST)}>
+  <p class="widget__q">모델을 복잡하게 할수록 좋아질까? (가상 데이터)</p>
+  <p class="ofsim__lead">● 훈련 데이터 10개로만 곡선을 맞추고, ◆ 테스트 데이터 10개로 평가해요. 곡선의 차수(구부러질 수 있는 정도)를 바꿔 보세요.</p>
+  <label class="ofsim__range">곡선의 차수: <output data-deg-out>1</output>차
+    <input type="range" min="1" max="9" step="1" value="1" data-k="deg" />
+  </label>
+  <div class="ofsim__grid">
+    <svg viewBox="0 0 360 262" role="img" aria-label="기온과 대여량, 맞춘 곡선" data-plot></svg>
+    <div>
+      <dl class="ofsim__nums">
+        <div><dt>훈련 MSE</dt><dd data-tr></dd></div>
+        <div><dt>테스트 MSE</dt><dd data-te></dd></div>
+      </dl>
+      <p class="ofsim__cap">차수에 따른 MSE(세로축은 로그 눈금)</p>
+      <svg viewBox="0 0 260 140" role="img" aria-label="차수에 따른 훈련 MSE와 테스트 MSE" data-mse></svg>
+      <p class="ofsim__legend"><span style="color:var(--teal)">━ 훈련</span> · <span style="color:var(--orange)">━ 테스트</span></p>
+    </div>
+  </div>
+  <p class="fb" data-say aria-live="polite"></p>
+</div>
+
+<style is:global>
+  .ofsim__lead { font-size: 0.92rem; margin: 0 0 8px; }
+  .ofsim__range { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-weight: 700; margin-bottom: 8px; }
+  .ofsim__range input { flex: 1; min-width: 160px; }
+  .ofsim__grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 14px; align-items: start; }
+  .ofsim__grid > * { min-width: 0; }
+  @media (max-width: 760px) { .ofsim__grid { grid-template-columns: minmax(0, 1fr); } }
+  .ofsim svg { width: 100%; height: auto; }
+  .ofsim__nums { margin: 0; display: grid; gap: 6px; }
+  .ofsim__nums div { display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+  .ofsim__nums dt { font-weight: 700; }
+  .ofsim__nums dd { margin: 0; font-family: var(--mono); }
+  .ofsim__cap, .ofsim__legend { margin: 8px 0 2px; font-size: 0.82rem; color: var(--text-soft); }
+</style>
+
+<script>
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs, text) => { const e = document.createElementNS(NS, tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); if (text != null) e.textContent = text; return e; };
+  const sc = (x) => (x - 17.5) / 17.5;
+  function fit(P, d) {   // 최소 제곱법: (AᵀA)c = Aᵀy 를 가우스 소거로 푼다
+    const n = d + 1, M = Array.from({ length: n }, () => new Array(n + 1).fill(0));
+    P.forEach(([x, y]) => { const t = sc(x), pw = Array.from({ length: n }, (_, i) => t ** i); for (let i = 0; i < n; i += 1) { for (let j = 0; j < n; j += 1) M[i][j] += pw[i] * pw[j]; M[i][n] += pw[i] * y; } });
+    for (let i = 0; i < n; i += 1) {
+      let p = i; for (let r = i + 1; r < n; r += 1) if (Math.abs(M[r][i]) > Math.abs(M[p][i])) p = r;
+      [M[i], M[p]] = [M[p], M[i]];
+      for (let r = 0; r < n; r += 1) { if (r === i) continue; const f = M[r][i] / M[i][i]; for (let c = i; c <= n; c += 1) M[r][c] -= f * M[i][c]; }
+    }
+    const coef = M.map((row, i) => row[n] / row[i]);
+    return (x) => coef.reduce((s, c, i) => s + c * sc(x) ** i, 0);
+  }
+  const mse = (P, g) => P.reduce((s, [x, y]) => s + (g(x) - y) ** 2, 0) / P.length;
+  function setup(root) {
+    const TR = JSON.parse(root.dataset.train), TE = JSON.parse(root.dataset.test);
+    const $ = (s) => root.querySelector(s);
+    const L = 40, T = 10, W = 310, H = 210, sx = (x) => L + x / 36 * W, sy = (y) => T + H - y / 500 * H;
+    const ALL = Array.from({ length: 9 }, (_, i) => { const g = fit(TR, i + 1); return { g, tr: mse(TR, g), te: mse(TE, g) }; });
+    const bestTe = ALL.reduce((b, r, i) => (r.te < ALL[b].te ? i : b), 0) + 1;
+    const plot = $('[data-plot]'), say = $('[data-say]'), sd = $('[data-k="deg"]');
+    function draw() {
+      const d = Number(sd.value), { g, tr, te } = ALL[d - 1];
+      $('[data-deg-out]').textContent = String(d);
+      const nodes = [el('rect', { x: L, y: T, width: W, height: H, fill: '#fff', stroke: 'var(--line)' })];
+      for (let y = 0; y <= 500; y += 100) { nodes.push(el('line', { x1: L, x2: L + W, y1: sy(y), y2: sy(y), stroke: 'var(--line)' }), el('text', { x: L - 5, y: sy(y) + 3, 'text-anchor': 'end', 'font-size': 10, fill: 'var(--text-soft)' }, String(y))); }
+      for (let x = 0; x <= 35; x += 5) nodes.push(el('text', { x: sx(x), y: T + H + 14, 'text-anchor': 'middle', 'font-size': 10, fill: 'var(--text-soft)' }, String(x)));
+      nodes.push(el('text', { x: L + W / 2, y: T + H + 34, 'text-anchor': 'middle', 'font-size': 11, fill: 'var(--text-soft)' }, '기온(°C)'));
+      const pts = []; for (let x = 0.5; x <= 35.5; x += 0.25) { const y = Math.max(-20, Math.min(520, g(x))); pts.push(`${sx(x)},${sy(y)}`); }
+      const clip = el('clipPath', { id: `${root.dataset.ofsim}-clip` }); clip.append(el('rect', { x: L, y: T, width: W, height: H }));
+      nodes.push(clip, el('polyline', { points: pts.join(' '), fill: 'none', stroke: 'var(--teal)', 'stroke-width': 2.5, 'clip-path': `url(#${root.dataset.ofsim}-clip)` }));
+      TR.forEach(([x, y]) => nodes.push(el('circle', { cx: sx(x), cy: sy(y), r: 4.5, fill: 'var(--teal)' })));
+      TE.forEach(([x, y]) => nodes.push(el('rect', { x: sx(x) - 4, y: sy(y) - 4, width: 8, height: 8, transform: `rotate(45 ${sx(x)} ${sy(y)})`, fill: 'var(--orange)' })));
+      plot.replaceChildren(...nodes);
+      $('[data-tr]').textContent = Math.round(tr).toLocaleString('ko-KR'); $('[data-te]').textContent = Math.round(te).toLocaleString('ko-KR');
+      // MSE 그래프
+      const ml = 34, mb = 116, mw = 214, mh = 100, lg = (v) => Math.log10(Math.max(v, 1));
+      const hi = Math.max(...ALL.map((r) => lg(r.te)), ...ALL.map((r) => lg(r.tr)));
+      const mx = (i) => ml + i * mw / 8, my = (v) => mb - lg(v) / hi * mh;
+      const m = [el('line', { x1: ml, x2: ml + mw, y1: mb, y2: mb, stroke: 'var(--line)' })];
+      [['tr', 'var(--teal)'], ['te', 'var(--orange)']].forEach(([k, c]) => m.push(el('polyline', { points: ALL.map((r, i) => `${mx(i)},${my(r[k])}`).join(' '), fill: 'none', stroke: c, 'stroke-width': 2 })));
+      m.push(el('line', { x1: mx(d - 1), x2: mx(d - 1), y1: mb - mh, y2: mb, stroke: 'var(--text)', 'stroke-dasharray': '3 3' }));
+      ALL.forEach((_, i) => m.push(el('text', { x: mx(i), y: mb + 13, 'text-anchor': 'middle', 'font-size': 10, fill: 'var(--text-soft)' }, String(i + 1))));
+      $('[data-mse]').replaceChildren(...m);
+      say.dataset.state = d === bestTe ? 'ok' : '';
+      if (d === 1) say.textContent = '직선(1차)은 너무 단순해서 훈련 데이터에도, 테스트 데이터에도 잘 맞지 않아요(과소적합).';
+      else if (d === bestTe) say.textContent = `${d}차에서 테스트 MSE가 가장 작아요. 처음 보는 데이터를 가장 잘 예측하는 알맞은 복잡도예요.`;
+      else if (d === 9) say.textContent = '9차 곡선은 훈련 점 10개를 모두 지나가 훈련 MSE가 0이지만, 점 사이에서 크게 출렁여 테스트 MSE가 폭발했어요. 이것이 과적합이에요.';
+      else say.textContent = `훈련 MSE는 차수를 올릴수록 줄어들지만, 테스트 MSE는 ${bestTe}차보다 커졌어요. 훈련 데이터의 잡음까지 외우기 시작한 거예요.`;
+    }
+    sd.addEventListener('input', draw); draw();
+  }
+  document.querySelectorAll('[data-ofsim]').forEach(setup);
+</script>

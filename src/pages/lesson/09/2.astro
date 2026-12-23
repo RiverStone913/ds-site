@@ -1,5 +1,6 @@
 ---
 import Lesson from '../../../layouts/Lesson.astro';
+import StatSim from '../../../components/StatSim.astro';
 import Callout from '../../../components/Callout.astro';
 import Quiz from '../../../components/Quiz.astro';
 import Short from '../../../components/Short.astro';
@@ -92,6 +93,11 @@ my.describe()`;
   <Quiz q="어느 반 학생 10명의 한 달 용돈 평균이 25만 원이라고 해요. 그런데 9명은 5만~8만 원이고, 1명만 180만 원이었어요. 이 반의 '보통' 용돈을 말할 때 더 알맞은 대푯값은?" options={['평균', '중앙값', '최댓값']} answer={1}>
     한 사람의 큰 값 때문에 평균이 대부분 학생과 동떨어졌어요. 한가운데 값인 중앙값이 '보통'을 더 잘 나타내요. 어떤 대푯값을 고르느냐에 따라 같은 데이터로 다른 인상을 줄 수 있어요.
   </Quiz>
+
+  <h2 id="sim">직접 바꿔 보기: 값 하나가 대푯값을 움직일까?</h2>
+  <p>계급의 크기를 바꾸면 도수 분포표가 어떻게 달라지는지, 값 하나를 아주 크게 바꾸면 평균과 중앙값이 각각 얼마나 움직이는지 봐요. 매점의 이온 음료 480을 떠올리며 해 보세요.</p>
+  <StatSim id="d09p2-stat" />
+  <Memo id="d09p2-sim" label="값 하나를 크게 바꿨을 때 평균, 중앙값, 표준 편차가 어떻게 달라졌는지 적어요." rows={3} />
 
   <h2 id="mine">내가 모은 데이터 분석하기</h2>
   <Activity title="공공 데이터의 특징 파악하기" time="약 15분" kind="실습">

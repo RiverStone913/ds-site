@@ -1,5 +1,6 @@
 ---
 import Lesson from '../../../layouts/Lesson.astro';
+import OverfitSim from '../../../components/OverfitSim.astro';
 import Callout from '../../../components/Callout.astro';
 import Quiz from '../../../components/Quiz.astro';
 import Short from '../../../components/Short.astro';
@@ -104,6 +105,13 @@ print(modelB.predict(new))`;
 고른 모델과 까닭:
 10월 근무일 맑음 20°C 예측: `} />
   </Activity>
+
+  <h2 id="overfit">직접 바꿔 보기: 과적합</h2>
+  <p>모델 B가 더 좋았지만, 속성이나 복잡도를 늘린다고 늘 좋아지지는 않아요. 곡선의 차수를 1차부터 9차까지 바꾸며 훈련 MSE와 테스트 MSE가 어떻게 달라지는지 봐요.</p>
+  <OverfitSim id="d14p2-overfit" />
+  <Short q="테스트 MSE가 가장 작은 곡선의 차수는 몇 차인가요?" answer="2|2차" hints={['슬라이더를 움직이며 테스트 MSE 칸을 견줘요.', '오른쪽 그래프에서 주황 선이 가장 낮은 곳이에요.']}>
+    <p slot="explain">2차예요(테스트 MSE 580). 이 데이터의 참모습이 2차 곡선이기 때문이에요. 9차는 훈련 MSE가 0이지만 테스트 MSE가 46만이 넘어요. 훈련 데이터의 잡음까지 외운 <strong>과적합</strong>이에요. 그래서 모델은 꼭 테스트 데이터로 평가해요.</p>
+  </Short>
 
   <Callout type="think" title="날씨를 1·2·3 수로 넣어도 될까?">
     <p>날씨는 범주형인데 1, 2, 3으로 넣으면 모델은 '흐림은 맑음과 비의 딱 가운데'라고 여겨요. 더 정확히 하려면 맑음·흐림·비를 각각 0/1 열로 바꾸는 방법(원-핫 인코딩, <code>pd.get_dummies</code>)을 써요. 오늘은 흐름을 익히려고 그대로 넣었어요.</p>

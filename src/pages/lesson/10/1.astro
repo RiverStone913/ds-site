@@ -1,5 +1,6 @@
 ---
 import Lesson from '../../../layouts/Lesson.astro';
+import CleanSim from '../../../components/CleanSim.astro';
 import Callout from '../../../components/Callout.astro';
 import Quiz from '../../../components/Quiz.astro';
 import Short from '../../../components/Short.astro';
@@ -86,6 +87,9 @@ print(b.isnull().sum())`;
   <Short q="기온이 빈 날(9월 7일)의 다른 줄들에 적힌 기온은 몇 도인가요? 수만 적어요." answer="21.6" hints={['print(...unique()) 의 결과에서 nan 이 아닌 값을 봐요.']}>
     <p slot="explain">그날의 다른 여덟 줄에는 21.6도가 적혀 있어요. 기온은 날마다 하나라 같은 날짜의 값으로 채우면 '정답'에 가까워요. 전체 기온 평균(약 25.3도)으로 채웠다면 4도 가까이 틀린 값이 들어갔을 거예요.</p>
   </Short>
+
+  <h2 id="sim">직접 바꿔 보기</h2>
+  <CleanSim id="d10p1-clean" title="시뮬레이션: 이상한 값과 빈칸을 빼면 평균이 어떻게 달라질까?" />
 
   <h2 id="compare">방법에 따라 결과가 달라질까?</h2>
   <Activity title="세 방법 견주기" time="약 10분" kind="실습">

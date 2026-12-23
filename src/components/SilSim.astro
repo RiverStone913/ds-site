@@ -1,0 +1,125 @@
+---
+// 알맞은 군집 수 k 정하기: 점을 놓거나 지우면 k = 2~6마다 k-평균을 다시 돌려 실루엣 계수와 관성(엘보)을 보여 준다.
+// 점은 가상 데이터다. 서버 없이 브라우저에서만 돈다.
+const { id = 'sil' } = Astro.props;
+const SETS = {
+  three: [[18,20],[22,26],[15,28],[25,18],[20,32],[28,25],[70,22],[76,28],[80,18],[72,15],[84,25],[66,30],[45,75],[50,82],[42,84],[55,72],[48,68],[38,78]],
+  four: [[15,20],[22,25],[18,30],[25,16],[75,20],[80,28],[70,25],[84,16],[18,75],[24,82],[14,84],[26,72],[76,76],[82,82],[70,84],[80,70]],
+  mixed: [[20,30],[35,25],[50,40],[30,55],[65,35],[45,60],[60,70],[25,75],[75,55],[40,45],[55,20],[70,80],[15,50],[80,25],[35,85],[50,55]],
+};
+---
+<div class="widget silsim" data-silsim={id} data-sets={JSON.stringify(SETS)}>
+  <p class="widget__q">몇 개로 묶을까? 실루엣 계수와 엘보 방법</p>
+  <p class="silsim__lead">빈 곳을 누르면 점이 생기고, 점을 누르면 지워져요. 점이 바뀔 때마다 k = 2~6으로 다시 묶어요.</p>
+  <div class="silsim__top">
+    <label>점 모양 <select data-k="set"><option value="three">뚜렷한 세 무리</option><option value="four">네 무리</option><option value="mixed">고르게 흩어진 점</option></select></label>
+    <label>그림에 보일 k <select data-k="k"><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select></label>
+  </div>
+  <div class="silsim__grid">
+    <svg viewBox="0 0 300 300" role="img" aria-label="점과 군집" data-plot>
+      <rect x="0" y="0" width="300" height="300" fill="#fff" stroke="var(--line)" />
+      <g data-pts></g><g data-cents></g>
+    </svg>
+    <div>
+      <p class="silsim__cap">실루엣 계수(1에 가까울수록 잘 묶임)</p>
+      <svg viewBox="0 0 260 120" role="img" aria-label="k에 따른 실루엣 계수" data-sil></svg>
+      <p class="silsim__cap">관성(k가 늘면 늘 줄어요. 꺾이는 곳을 찾아요)</p>
+      <svg viewBox="0 0 260 120" role="img" aria-label="k에 따른 관성" data-iner></svg>
+    </div>
+  </div>
+  <p class="fb" data-say aria-live="polite"></p>
+</div>
+
+<style is:global>
+  .silsim__lead { font-size: 0.92rem; margin: 0 0 8px; }
+  .silsim__top { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 8px; }
+  .silsim select { margin-left: 6px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; font: inherit; background: #fff; }
+  .silsim__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+  .silsim__grid > * { min-width: 0; }
+  @media (max-width: 760px) { .silsim__grid { grid-template-columns: minmax(0, 1fr); } }
+  .silsim svg { width: 100%; height: auto; }
+  .silsim [data-plot] { cursor: crosshair; touch-action: manipulation; }
+  .silsim__cap { margin: 4px 0 2px; font-size: 0.85rem; color: var(--text-soft); }
+</style>
+
+<script>
+  const NS = 'http://www.w3.org/2000/svg';
+  const COLORS = ['#87d92a', '#2f6fde', '#1e7d4f', '#c77700', '#b3368f', '#6b5bd6'];
+  const el = (tag, attrs, text) => { const e = document.createElementNS(NS, tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); if (text != null) e.textContent = text; return e; };
+  const d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2;
+  function kmeans(P, k) {
+    // 처음 중심: 전체 평균에 가장 가까운 점, 그다음부터는 이미 고른 중심에서 가장 먼 점(같은 점이면 늘 같은 결과)
+    const m = [P.reduce((s, p) => s + p[0], 0) / P.length, P.reduce((s, p) => s + p[1], 0) / P.length];
+    let c = [P.reduce((b, p) => (d2(p, m) < d2(b, m) ? p : b))];
+    while (c.length < k) c.push(P.reduce((b, p) => (Math.min(...c.map((q) => d2(p, q))) > Math.min(...c.map((q) => d2(b, q))) ? p : b)));
+    c = c.map((q) => [...q]);
+    let lab = [];
+    for (let it = 0; it < 50; it += 1) {
+      const nl = P.map((p) => c.reduce((bi, q, i) => (d2(p, q) < d2(p, c[bi]) ? i : bi), 0));
+      const same = nl.every((v, i) => v === lab[i]); lab = nl;
+      c = c.map((q, i) => { const mine = P.filter((_, j) => lab[j] === i); return mine.length ? [mine.reduce((s, p) => s + p[0], 0) / mine.length, mine.reduce((s, p) => s + p[1], 0) / mine.length] : q; });
+      if (same) break;
+    }
+    const inertia = P.reduce((s, p, i) => s + d2(p, c[lab[i]]), 0);
+    return { lab, c, inertia };
+  }
+  function silhouette(P, lab, k) {
+    const D = (a, b) => Math.sqrt(d2(a, b));
+    let sum = 0;
+    P.forEach((p, i) => {
+      const mates = P.filter((_, j) => j !== i && lab[j] === lab[i]);
+      if (!mates.length) return;   // 혼자인 점은 0
+      const a = mates.reduce((s, q) => s + D(p, q), 0) / mates.length;
+      let b = Infinity;
+      for (let g = 0; g < k; g += 1) { if (g === lab[i]) continue; const o = P.filter((_, j) => lab[j] === g); if (o.length) b = Math.min(b, o.reduce((s, q) => s + D(p, q), 0) / o.length); }
+      sum += (b - a) / Math.max(a, b);
+    });
+    return sum / P.length;
+  }
+  function setup(root) {
+    const SETS = JSON.parse(root.dataset.sets);
+    const $ = (s) => root.querySelector(s);
+    const plot = $('[data-plot]'), say = $('[data-say]'), sset = $('[data-k="set"]'), sk = $('[data-k="k"]');
+    let P = [];
+    const KS = [2, 3, 4, 5, 6];
+    function chart(svg, vals, lo, hi, best, fmt) {
+      const L = 30, B = 100, W = 220, Hh = 74;
+      const x = (i) => L + 22 + i * (W - 44) / (KS.length - 1), y = (v) => B - (v - lo) / (hi - lo || 1) * Hh;
+      const nodes = [el('line', { x1: L, x2: L + W, y1: B, y2: B, stroke: 'var(--line)' })];
+      nodes.push(el('polyline', { points: vals.map((v, i) => `${x(i)},${y(v)}`).join(' '), fill: 'none', stroke: 'var(--teal)', 'stroke-width': 2 }));
+      vals.forEach((v, i) => {
+        nodes.push(el('circle', { cx: x(i), cy: y(v), r: KS[i] === best ? 6 : 4, fill: KS[i] === best ? 'var(--orange)' : 'var(--teal)' }));
+        nodes.push(el('text', { x: x(i), y: B + 14, 'text-anchor': 'middle', 'font-size': 10, fill: 'var(--text-soft)' }, `k=${KS[i]}`));
+        nodes.push(el('text', { x: x(i), y: y(v) - 8, 'text-anchor': 'middle', 'font-size': 9, fill: 'var(--text)' }, fmt(v)));
+      });
+      svg.replaceChildren(...nodes);
+    }
+    function run() {
+      if (P.length < 7) { say.textContent = '점이 7개 이상이어야 k = 6까지 묶을 수 있어요. 점을 더 놓아 보세요.'; say.dataset.state = ''; $('[data-pts]').replaceChildren(...P.map((p) => el('circle', { cx: p[0] * 3, cy: 300 - p[1] * 3, r: 6, fill: '#93ada0' }))); $('[data-cents]').replaceChildren(); $('[data-sil]').replaceChildren(); $('[data-iner]').replaceChildren(); return; }
+      const res = KS.map((k) => { const r = kmeans(P, k); return { ...r, sil: silhouette(P, r.lab, k) }; });
+      const sils = res.map((r) => r.sil), iners = res.map((r) => r.inertia);
+      const best = KS[sils.indexOf(Math.max(...sils))];
+      chart($('[data-sil]'), sils, Math.min(0, ...sils), 1, best, (v) => v.toFixed(2));
+      chart($('[data-iner]'), iners, 0, Math.max(...iners), null, (v) => String(Math.round(v)));
+      const k = Number(sk.value), r = res[KS.indexOf(k)];
+      $('[data-pts]').replaceChildren(...P.map((p, i) => el('circle', { cx: p[0] * 3, cy: 300 - p[1] * 3, r: 6, fill: COLORS[r.lab[i]], 'data-i': i })));
+      $('[data-cents]').replaceChildren(...r.c.map((c, i) => { const g = el('g', { transform: `translate(${c[0] * 3} ${300 - c[1] * 3})` }); g.append(el('line', { x1: -7, x2: 7, y1: 0, y2: 0, stroke: COLORS[i], 'stroke-width': 3 }), el('line', { x1: 0, x2: 0, y1: -7, y2: 7, stroke: COLORS[i], 'stroke-width': 3 })); return g; }));
+      const gap = Math.max(...sils) - [...sils].sort((a, b) => b - a)[1];
+      say.dataset.state = k === best ? 'ok' : '';
+      say.textContent = `점 ${P.length}개. 실루엣 계수가 가장 큰 k는 ${best}(${Math.max(...sils).toFixed(2)})예요. ` +
+        (Math.max(...sils) < 0.5 || gap < 0.05 ? '하지만 실루엣 계수가 모두 낮거나 차이가 작아서, 뚜렷한 무리가 없는 데이터일 수 있어요. 숫자만으로 정하지 말고 분석 목적도 함께 따져요.' : (k === best ? '지금 그림이 그 k로 묶은 모습이에요.' : `그림에 보일 k를 ${best}로 바꿔 견줘 보세요.`));
+    }
+    function load() { P = SETS[sset.value].map((p) => [...p]); run(); }
+    plot.addEventListener('click', (e) => {
+      const pt = plot.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+      const q = pt.matrixTransform(plot.getScreenCTM().inverse());
+      const x = Math.max(1, Math.min(99, q.x / 3)), y = Math.max(1, Math.min(99, (300 - q.y) / 3));
+      const near = P.findIndex((p) => Math.hypot(p[0] - x, p[1] - y) < 3.5);
+      if (near >= 0) P.splice(near, 1); else if (P.length < 40) P.push([Math.round(x), Math.round(y)]);
+      run();
+    });
+    sset.addEventListener('change', load); sk.addEventListener('change', run);
+    load();
+  }
+  document.querySelectorAll('[data-silsim]').forEach(setup);
+</script>
