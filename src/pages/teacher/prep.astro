@@ -41,6 +41,10 @@ const server = [
   </Callout>
 
   <h2 id="account">1. 학생 계정과 실습 도구</h2>
+  <Callout type="info" title="수업 전 점검 노트북으로 한 번에 확인해요">
+    <p>컴퓨터실 PC에서 <strong>학생 구글 계정</strong>으로 <a href="https://colab.research.google.com/github/RiverStone913/ds-site/blob/main/public/check/precheck.ipynb" target="_blank" rel="noopener">수업 전 점검 노트북</a>을 열고 <strong>런타임 → 모두 실행</strong>을 눌러요(3~5분). 웹 교과서 데이터 14개, 5MB 대기 오염 파일, 한글 글꼴, seaborn 예제 데이터(diamonds·titanic·iris), 회귀·군집 꾸러미, mlxtend 설치를 칸마다 ✅/❌로 알려 주고, 맨 끝에 쓰는 소단원·차시와 안 될 때 할 일을 표로 보여 줘요. 요약 표를 캡처해 두세요.</p>
+    <p>저장소가 비공개라면 이 링크가 열리지 않아요. 그때는 <a href={u('check/precheck.ipynb')} download>노트북 파일 받기</a>로 내려받아 코랩의 <strong>파일 → 노트북 업로드</strong>로 열어요.</p>
+  </Callout>
   <Checklist id="teacher-prep-account" items={account} />
   <Memo id="teacher-prep-account-note" label="확인한 결과(안 되는 것, 막힌 주소, 계정 문제)를 적어요." rows={4} />
 
