@@ -25,7 +25,7 @@ transactions[:5]`;
 
 const c1 = `from mlxtend.preprocessing import TransactionEncoder
 te = TransactionEncoder()
-onehot = te.fit(transactions).transform(transactions)
+onehot = te.«fit»(transactions).«transform»(transactions)
 df = pd.DataFrame(onehot, columns=te.columns_)
 df.head()`;
 
@@ -33,10 +33,10 @@ const c2 = `# 상품별 지지도(그 상품이 들어 있는 거래의 비율)
 df.mean().sort_values(ascending=False).round(3)`;
 
 const c3 = `from mlxtend.frequent_patterns import apriori, association_rules
-freq = apriori(df, min_support=0.1, use_colnames=True)
+freq = «apriori»(df, min_support=«0.1», use_colnames=«True»)
 freq.sort_values('support', ascending=False)`;
 
-const c4 = `rules = association_rules(freq, metric='confidence', min_threshold=0.5)
+const c4 = `rules = «association_rules»(freq, metric=«'confidence'|"confidence"», min_threshold=«0.5»)
 rules[['antecedents', 'consequents', 'support', 'confidence', 'lift']].round(3)`;
 ---
 <Lesson day={18} period={1} goals={goals}>
@@ -50,7 +50,7 @@ rules[['antecedents', 'consequents', 'support', 'confidence', 'lift']].round(3)`
   <Activity title="거래 데이터 준비" time="약 15분" kind="실습">
     <CodeBox title="불러오기" code={c0} />
     <p>연관 분석 라이브러리는 거래마다 '상품을 샀으면 True, 안 샀으면 False'인 표를 받아요. 이렇게 범주를 0/1(True/False) 열로 펼친 꼴을 <strong>원-핫 인코딩</strong>이라고 해요.</p>
-    <CodeBox title="원-핫 표 만들기" code={c1} />
+    <CodeBox blanks title="원-핫 표 만들기" code={c1} />
     <Quiz q="원-핫 표의 크기(행 × 열)는?" options={['300 × 9', '9 × 300', '300 × 2']} answer={0}>
       거래 300건이 행, 상품 9가지가 열이에요.
     </Quiz>
@@ -62,11 +62,11 @@ rules[['antecedents', 'consequents', 'support', 'confidence', 'lift']].round(3)`
 
   <h2 id="rules">빈발 항목 집합과 연관 규칙</h2>
   <Activity title="apriori와 association_rules" time="약 20분" kind="실습">
-    <CodeBox title="빈발 항목 집합(최소 지지도 0.1)" code={c3} />
+    <CodeBox blanks title="빈발 항목 집합(최소 지지도 0.1)" code={c3} />
     <Short q="빈발 항목 집합은 모두 몇 개인가요?" answer="13" hints={['출력 표의 행 수를 세요. len(freq)로도 알 수 있어요.']}>
       <p slot="explain">13개예요. 상품 9개 모두와, 두 개짜리 묶음 4개({'{컵라면, 삼각김밥}'}, {'{빵, 우유}'}, {'{젤리, 삼각김밥}'}, {'{젤리, 초코 과자}'})예요.</p>
     </Short>
-    <CodeBox title="연관 규칙(최소 신뢰도 0.5)" code={c4} />
+    <CodeBox blanks title="연관 규칙(최소 신뢰도 0.5)" code={c4} />
     <Short q="규칙은 몇 개 나왔나요?" answer="3" hints={['rules의 행 수를 세요.']}>
       <p slot="explain">3개예요. 컵라면 → 삼각김밥(신뢰도 0.709, 향상도 1.917), 삼각김밥 → 컵라면(0.550, 1.917), 우유 → 빵(0.543, 2.011)이에요.</p>
     </Short>

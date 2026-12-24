@@ -24,11 +24,11 @@ df.info()`;
 
 const c2 = `s = df['판매량']
 print('평균  ', s.mean())
-print('중앙값', s.median())
-print('최빈값', s.mode().tolist())
+print('중앙값', s.«median»())
+print('최빈값', s.«mode»().tolist())
 print('최댓값', s.max(), ' 최솟값', s.min())
-print('분산  ', s.var(ddof=0))   # 편차 제곱의 평균
-print('표준 편차', s.std(ddof=0))  # 분산의 제곱근`;
+print('분산  ', s.«var»(ddof=0))   # 편차 제곱의 평균
+print('표준 편차', s.«std»(ddof=0))  # 분산의 제곱근`;
 
 const c3 = `# 상품마다 따로 보기
 ion = df[df['상품'] == '이온 음료']['판매량']
@@ -72,7 +72,7 @@ my.describe()`;
   ]}>
     <p slot="explain">분산은 20 ÷ 4 = 5, 표준 편차는 √5 ≈ 2.24예요. 판다스의 <code>var()</code>는 기본으로 개수가 아니라 (개수 − 1)로 나눠(표본 분산) 6.67이 나와요. 교과서의 정의와 같게 하려면 아래 코드처럼 <code>ddof=0</code>을 붙여요.</p>
   </Short>
-  <CodeBox title="판매량의 통계적 특성" code={c2} />
+  <CodeBox blanks title="판매량의 통계적 특성" code={c2} />
   <Short q="코드를 실행해 '판매량'의 중앙값을 적어요. 수만 적어요." answer="26|26.0" hints={[
     '두 번째 줄의 결과예요.',
   ]}>

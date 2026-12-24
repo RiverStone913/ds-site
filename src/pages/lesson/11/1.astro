@@ -29,13 +29,13 @@ dia = sns.load_dataset('diamonds')   # 다이아몬드 5만여 개의 무게, �
 dia.head()`;
 
 const c1 = `# 히스토그램: 수치형 하나의 분포
-plt.hist(dia['carat'], bins=30)
+plt.«hist»(dia['carat'], bins=30)
 plt.xlabel('무게(캐럿)'); plt.ylabel('개수')
 plt.show()`;
 
 const c2 = `# 산점도: 수치형 두 개의 관계
 ice = df[df['상품'] == '아이스크림']
-plt.scatter(ice['기온'], ice['판매량'])
+plt.«scatter»(ice[«'기온'|"기온"»], ice['판매량'])
 plt.xlabel('기온(도)'); plt.ylabel('아이스크림 판매량')
 plt.show()`;
 
@@ -92,11 +92,11 @@ plt.show()`;
   </div>
   <Activity title="네 가지 그래프 그려 보기" time="약 25분" kind="실습">
     <CodeBox title="준비" code={c0} />
-    <CodeBox title="히스토그램" code={c1} />
+    <CodeBox blanks title="히스토그램" code={c1} />
     <Quiz q="다이아몬드 무게 히스토그램의 모양을 바르게 읽은 것은?" options={['고르게 퍼져 있다', '가벼운 쪽(1캐럿 아래)에 많이 몰려 있고, 무거운 쪽으로 꼬리가 길게 늘어진다', '무거운 다이아몬드가 가장 많다']} answer={1}>
     오른쪽으로 꼬리가 긴(비대칭) 분포예요. 그래서 평균(약 0.80)이 중앙값(0.70)보다 커요. 지난 시간에 배운 대푯값과 분포 모양의 관계를 그래프로 확인했어요.
   </Quiz>
-    <CodeBox title="산점도" code={c2} />
+    <CodeBox blanks title="산점도" code={c2} />
     <CodeBox title="선그래프" code={c3} />
     <Short q="선그래프에서 하루 전체 판매량이 유난히 튀어 오른 날은 몇 월 며칠인가요? '9월 24일'처럼 적어요." answer="9월 24일|9/24|09-24|2027-09-24" hints={[
       '가장 높이 솟은 점의 x축 날짜를 읽어요.',

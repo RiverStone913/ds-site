@@ -35,11 +35,11 @@ def show(rules):
     return out.round(3)`;
 
 const c1 = `# 최소 지지도를 0.05로 낮추기
-freq = apriori(df, min_support=0.05, use_colnames=True)
+freq = apriori(df, min_support=«0.05», use_colnames=True)
 print('빈발 항목 집합', len(freq))
 rules = association_rules(freq, metric='confidence', min_threshold=0.5)
 print('규칙', len(rules))
-show(rules.sort_values('lift', ascending=False))`;
+show(rules.«sort_values»(«'lift'|"lift"», ascending=False))`;
 
 const c2 = `# 지지도-신뢰도 산점도(점 색 = 향상도)
 plt.scatter(rules['support'], rules['confidence'], c=rules['lift'], cmap='viridis', s=80)
@@ -56,7 +56,7 @@ show(all_rules.sort_values('lift').head(6))`;
 
   <Activity title="기준 바꿔 보기" time="약 25분" kind="실습">
     <CodeBox title="준비(불러오기와 보기 함수)" code={c0} />
-    <CodeBox title="최소 지지도 0.05" code={c1} />
+    <CodeBox blanks title="최소 지지도 0.05" code={c1} />
     <Short q="빈발 항목 집합은 몇 개로 늘었나요?" answer="40" hints={['출력의 "빈발 항목 집합" 옆 수예요.']}>
       <p slot="explain">13개에서 40개로 늘었고, 규칙도 3개에서 13개로 늘었어요.</p>
     </Short>

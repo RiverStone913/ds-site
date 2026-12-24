@@ -28,7 +28,7 @@ score = pd.DataFrame({
     '국어': [90, 80, 70, 85, 75],
     '정보': [100, 95, 87, 65, 70],
 })
-both = pd.merge(info, score, on='학번')   # 공통 속성 '학번'으로 통합
+both = pd.«merge»(info, score, on=«'학번'|"학번"»)   # 공통 속성 '학번'으로 통합
 both`;
 
 const c2 = `# 통합해야 알 수 있는 정보: 동아리별 정보 점수 평균
@@ -67,7 +67,7 @@ pd.merge(info, score, on='학번', how='outer')`;
 
   <h2 id="merge">데이터 통합: 공통 속성으로 잇기</h2>
   <p>데이터베이스 안의 서로 다른 데이터셋에 <strong>공통 속성</strong>이 있으면, 그것을 기준으로 두 데이터셋을 하나로 <strong>통합</strong>할 수 있어요. 통합하면 한 데이터셋만으로는 알 수 없던 새로운 정보를 얻어요. 판다스에서는 <code>pd.merge()</code>를 써요.</p>
-  <CodeBox title="두 데이터셋을 학번으로 통합하기" code={c1} />
+  <CodeBox blanks title="두 데이터셋을 학번으로 통합하기" code={c1} />
   <Short q="통합한 표 both 에는 몇 명(몇 줄)이 남나요? 실행하기 전에 먼저 예상하고, 실행해 확인해요. 수만 적어요." answer="4" hints={[
     '두 데이터셋 모두에 있는 학번만 남아요(기본 방식).',
     'info 에만 있는 학번, score 에만 있는 학번을 찾아 빼요.',

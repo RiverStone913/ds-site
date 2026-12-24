@@ -30,8 +30,8 @@ print('가장 많이 팔린 날의 판매량', max(sales))`;
 const c1 = `import pandas as pd
 
 url = '${DATA}'
-df = pd.read_csv(url)   # CSV 파일을 읽어 데이터프레임으로 만든다
-df.head()               # 앞의 다섯 줄을 본다`;
+df = pd.«read_csv»(url)   # CSV 파일을 읽어 데이터프레임으로 만든다
+df.«head»()               # 앞의 다섯 줄을 본다`;
 
 const c2 = `print(df.shape)   # (줄 수, 칸 수)
 df.info()         # 칸마다 이름, 빈 값이 아닌 개수, 자료형`;
@@ -39,9 +39,9 @@ df.info()         # 칸마다 이름, 빈 값이 아닌 개수, 자료형`;
 const c3 = `df.describe()     # 수로 된 칸의 개수, 평균, 표준편차, 최솟값, 사분위수, 최댓값`;
 
 const c4 = `# 한 칸(열) 꺼내기와 간단한 계산
-print(df['판매량'].mean())            # 판매량의 평균
-print(df['상품'].value_counts())      # 상품마다 몇 줄인지
-print(df[df['상품'] == '아이스크림'].head())   # 조건으로 줄 고르기`;
+print(df['판매량'].«mean»())            # 판매량의 평균
+print(df['상품'].«value_counts»())      # 상품마다 몇 줄인지
+print(df[df['상품'] == «'아이스크림'|"아이스크림"»].head())   # 조건으로 줄 고르기`;
 ---
 <Lesson day={2} period={1} goals={goals}>
   <h2 id="open">생각 열기: 리스트로는 부족할 때</h2>
@@ -59,7 +59,7 @@ print(df[df['상품'] == '아이스크림'].head())   # 조건으로 줄 고르�
       <li>코랩에서 새 노트를 만들고 이름을 <code>시작-2 판다스 첫걸음</code>으로 바꿔요.</li>
       <li>아래 코드를 차례로 한 칸씩 붙여 넣고 실행해요. 결과를 보고 문제를 풀어요.</li>
     </ol>
-    <CodeBox title="불러오기" code={c1} />
+    <CodeBox blanks title="불러오기" code={c1} />
     <Callout type="warn" title="주소로 불러오지 못하면">
       <p>구글 클래스룸의 게시물에서 <code>store.csv</code>를 내려받아 코랩 왼쪽의 폴더 단추를 눌러 끌어다 놓은 뒤, <code>pd.read_csv('store.csv')</code>로 읽어요.</p>
     </Callout>
@@ -82,7 +82,7 @@ print(df[df['상품'] == '아이스크림'].head())   # 조건으로 줄 고르�
 
   <h2 id="col">열 꺼내고, 줄 고르기</h2>
   <p>데이터프레임에서 <code>df['열 이름']</code>으로 한 열을 꺼내고, <code>df[조건]</code>으로 조건에 맞는 줄만 고를 수 있어요. 1학기의 리스트 인덱싱, if 조건과 같은 생각이에요.</p>
-  <CodeBox title="열 꺼내기와 조건으로 고르기" code={c4} />
+  <CodeBox blanks title="열 꺼내기와 조건으로 고르기" code={c4} />
   <Short q="df['분류'].value_counts()를 실행하면 식사, 음료, 간식이 각각 몇 줄씩 나올까요? 하나의 수만 적어요(셋 모두 같아요)." answer="60" hints={[
     '상품은 9가지이고, 분류마다 상품이 3가지씩 있어요.',
     '한 상품은 20일 동안 하루에 한 줄씩 기록되어 있어요.',

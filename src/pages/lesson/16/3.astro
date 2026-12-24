@@ -31,9 +31,9 @@ for k in range(2, 7):
     print(k, round(silhouette_score(X, km.labels_), 3))`;
 
 const c2 = `# 실제 종이 3가지이니 k = 3으로 묶고, 정답과 견주기
-km3 = KMeans(n_clusters=3, n_init=10, random_state=1234)
+km3 = KMeans(n_clusters=«3», n_init=10, random_state=1234)
 iris['군집'] = km3.fit_predict(X)
-print(pd.crosstab(iris['species'], iris['군집']))
+print(pd.«crosstab»(iris['species'], iris['군집']))
 print(iris.groupby('군집')[['sepal_length', 'sepal_width', 'petal_length', 'petal_width']].mean().round(2))`;
 
 const c3 = `sns.scatterplot(data=iris, x='petal_length', y='petal_width', hue='군집', style='species', palette='tab10')
@@ -55,7 +55,7 @@ print(pd.crosstab(iris['species'], iris['군집2']))`;
     <Short q="실루엣 계수가 가장 큰 k는?" answer="2" hints={['출력된 값 가운데 가장 큰 것을 찾아요(0.681).']}>
       <p slot="explain">k = 2(0.681)예요. 실제 종은 3가지인데 지표는 2를 가리켜요. 아래에서 그 까닭을 찾아봐요.</p>
     </Short>
-    <CodeBox title="k = 3으로 묶고 정답과 견주기" code={c2} />
+    <CodeBox blanks title="k = 3으로 묶고 정답과 견주기" code={c2} />
     <Quiz q="교차표에서 setosa 50송이는 모두 한 군집에, versicolor는 48송이, virginica는 36송이가 각각 한 군집에 모였어요. 알맞은 해석은?" options={['군집 분석이 완전히 틀렸다', 'setosa는 다른 두 종과 뚜렷이 달라 완벽히 묶였지만, versicolor와 virginica는 측정값이 겹쳐 일부가 섞였다', 'virginica가 가장 잘 묶였다']} answer={1}>
       150송이 가운데 134송이(약 89%)가 실제 종과 같은 무리로 묶였어요. setosa는 꽃잎이 훨씬 작아(평균 길이 1.46cm) 멀리 떨어져 있고, 나머지 두 종은 가까이 붙어 있어요. 그래서 실루엣 계수는 "크게 두 덩어리"인 k = 2를 가장 좋게 봤어요.
     </Quiz>

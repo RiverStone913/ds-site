@@ -45,15 +45,15 @@ from sklearn.metrics import r2_score
 
 X = power[['평균최고기온', '평균최저기온', '일사합', '평균습도', '평균풍속']]
 y = power['최대전력']
-X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.3, random_state=1234)
+X_train, X_test, y_train, y_test = «train_test_split»(X, y, test_size=«0.3», random_state=1234)
 
-lin = LinearRegression().fit(X_train, y_train)
-print('선형 회귀 R²', round(r2_score(y_test, lin.predict(X_test)), 3))`;
+lin = LinearRegression().«fit»(X_train, y_train)
+print('선형 회귀 R²', round(«r2_score»(y_test, lin.«predict»(X_test)), 3))`;
 
 const c5 = `# 랜덤 포레스트: 여러 개의 결정 트리를 만들어 예측을 평균 내는 앙상블 모델
 from sklearn.ensemble import RandomForestRegressor
-rf = RandomForestRegressor(n_estimators=100, random_state=1234).fit(X_train, y_train)
-print('랜덤 포레스트 R²', round(r2_score(y_test, rf.predict(X_test)), 3))
+rf = «RandomForestRegressor»(n_estimators=«100», random_state=1234).fit(X_train, y_train)
+print('랜덤 포레스트 R²', round(r2_score(y_test, rf.«predict»(X_test)), 3))
 
 plt.scatter(y_test, lin.predict(X_test), alpha=0.5, label='선형 회귀')
 plt.scatter(y_test, rf.predict(X_test), alpha=0.5, label='랜덤 포레스트')
@@ -86,8 +86,8 @@ plt.xlabel('실제 최대 전력'); plt.ylabel('예측'); plt.legend(); plt.show
 
   <h2 id="analyze">4. 데이터 분석: 두 방법 견주기</h2>
   <Activity title="선형 회귀와 랜덤 포레스트" time="약 15분" kind="실습">
-    <CodeBox title="선형 회귀" code={c4} />
-    <CodeBox title="랜덤 포레스트 회귀" code={c5} />
+    <CodeBox blanks title="선형 회귀" code={c4} />
+    <CodeBox blanks title="랜덤 포레스트 회귀" code={c5} />
     <Short q="랜덤 포레스트의 R²를 소수 둘째 자리까지 적어요." answer="0.90|0.9" hints={['출력된 0.899를 반올림해요.']}>
       <p slot="explain">약 0.90이에요. 선형 회귀(약 0.16)보다 훨씬 높아요.</p>
     </Short>

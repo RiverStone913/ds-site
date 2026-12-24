@@ -29,11 +29,11 @@ data = t[['총지수', '지난해지수']].dropna().reset_index(names='연도')
 data`;
 
 const c1 = `# 2016~2022년으로 학습하고, 2023~2025년으로 시험해요(시간 순서대로 나누기)
-train = data[data['연도'] <= 2022]
-test = data[data['연도'] >= 2023]
+train = data[data['연도'] <= «2022»]
+test = data[data['연도'] >= «2023»]
 
 modelA = LinearRegression().fit(train[['연도']], train['총지수'])        # 모델 A: 연도 → 총지수
-modelB = LinearRegression().fit(train[['지난해지수']], train['총지수'])  # 모델 B: 지난해 지수 → 올해 지수
+modelB = LinearRegression().fit(train[[«'지난해지수'|"지난해지수"»]], train['총지수'])  # 모델 B: 지난해 지수 → 올해 지수
 
 predA = modelA.predict(test[['연도']])
 predB = modelB.predict(test[['지난해지수']])
@@ -151,7 +151,7 @@ for feat in ['연도', '지난해지수']:
     <Callout type="warn" title="시간 데이터는 무작위로 섞어 나누지 않아요">
       <p>미래를 예측하는 모델은 과거로 학습하고 그 뒤의 기간으로 시험해야 해요. 무작위로 섞으면 2024년 값을 보고 2023년을 맞히는 꼴이 되어 성능이 부풀려져요.</p>
     </Callout>
-    <CodeBox title="모델 A와 모델 B" code={c1} />
+    <CodeBox blanks title="모델 A와 모델 B" code={c1} />
     <Short q="시험 기간에 MAE가 더 작은 모델은 A와 B 가운데 무엇인가요?" answer="B|모델 B|모델B" hints={['출력의 MAE 두 값(4.68, 3.37)을 견줘요.']}>
       <p slot="explain">모델 B예요(MAE 약 3.37). 모델 A는 약 4.68이에요. 둘 다 실제보다 낮게 예측했어요. 2022년부터 물가가 빨리 올랐는데, 학습한 해에는 그런 흐름이 거의 없었기 때문이에요.</p>
     </Short>

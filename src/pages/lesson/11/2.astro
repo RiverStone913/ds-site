@@ -25,9 +25,9 @@ df = pd.read_csv('https://riverstone913.github.io/ds-site/data/store.csv')
 dia = sns.load_dataset('diamonds')`;
 
 const c1 = `# 막대그래프: 범주마다 개수
-cut_cnt = dia['cut'].value_counts()
+cut_cnt = dia['cut'].«value_counts»()
 print(cut_cnt)
-plt.bar(cut_cnt.index, cut_cnt.values)
+plt.«bar»(cut_cnt.index, cut_cnt.values)
 plt.ylabel('개수')
 plt.show()`;
 
@@ -65,7 +65,7 @@ plt.show()`;
   </ul>
   <Activity title="다이아몬드 품질과 매점 요일" time="약 25분" kind="실습">
     <CodeBox title="준비" code={c0} />
-    <CodeBox title="막대그래프" code={c1} />
+    <CodeBox blanks title="막대그래프" code={c1} />
     <CodeBox title="원그래프" code={c2} />
     <Short q="원그래프에서 품질이 가장 좋은 'Ideal'은 전체의 몇 %인가요? 그래프에 적힌 수를 그대로 적어요." answer="40.0|40|40.0%|40%" hints={['가장 큰 부채꼴에 적힌 비율이에요.']}>
       <p slot="explain">40.0%(21,551개)예요. 다섯 품질 가운데 가장 흔해요. 원그래프는 몫을, 막대그래프는 개수 차이를 보기 좋아요.</p>

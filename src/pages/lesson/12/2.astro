@@ -28,9 +28,9 @@ t['family'] = t['sibsp'] + t['parch']
 t[['sibsp', 'parch', 'family']].head()`;
 
 const c2 = `# 생존 여부(0/1)의 평균 = 생존 비율
-print('전체 생존 비율', t['survived'].mean())
-by_class = t.groupby('pclass')['survived'].mean()
-by_sex = t.groupby('sex')['survived'].mean()
+print('전체 생존 비율', t['survived'].«mean»())
+by_class = t.«groupby»('pclass')['survived'].mean()
+by_sex = t.groupby(«'sex'|"sex"»)['survived'].mean()
 print(by_class); print(by_sex)
 
 plt.figure(figsize=(10, 4))
@@ -74,7 +74,7 @@ plt.show()`;
 
   <h2 id="relation">속성 사이의 관계 탐색</h2>
   <Activity title="무엇이 생존과 관계있었을까?" time="약 25분" kind="실습">
-    <CodeBox title="등급별·성별 생존 비율" code={c2} />
+    <CodeBox blanks title="등급별·성별 생존 비율" code={c2} />
     <Short q="1등석 승객의 생존 비율은 몇 %인가요? 소수 첫째 자리에서 반올림해 정수로 적어요." answer="63" hints={['by_class의 1 옆 값(0.63…)을 백분율로 바꿔요.']}>
       <p slot="explain">약 63%예요. 2등석 47%, 3등석 24%로 등급이 낮을수록 낮아요. 성별로는 여성 74%, 남성 19%예요.</p>
     </Short>

@@ -28,8 +28,8 @@ const c2 = `# 예측값과 오차
 ads['예측'] = a * ads['광고비'] + b
 ads['오차'] = ads['매출액'] - ads['예측']
 print(ads.round(2))
-mae = ads['오차'].abs().mean()
-mse = (ads['오차'] ** 2).mean()
+mae = ads['오차'].«abs»().mean()
+mse = (ads['오차'] ** «2»).mean()
 r2 = 1 - (ads['오차'] ** 2).sum() / ((ads['매출액'] - ads['매출액'].mean()) ** 2).sum()
 print('MAE', round(mae, 3), 'MSE', round(mse, 3), 'R²', round(r2, 3))`;
 
@@ -37,10 +37,10 @@ const c3 = `# 사이킷런으로 같은 계산
 from sklearn.linear_model import LinearRegression
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 model = LinearRegression()
-model.fit(ads[['광고비']], ads['매출액'])      # X는 표(2차원), y는 열 하나
+model.«fit»(ads[['광고비']], ads['매출액'])      # X는 표(2차원), y는 열 하나
 print(model.coef_, model.intercept_)
-pred = model.predict(ads[['광고비']])
-print(mean_absolute_error(ads['매출액'], pred), mean_squared_error(ads['매출액'], pred), r2_score(ads['매출액'], pred))
+pred = model.«predict»(ads[['광고비']])
+print(mean_absolute_error(ads['매출액'], pred), mean_squared_error(ads['매출액'], pred), «r2_score»(ads['매출액'], pred))
 print(model.predict(pd.DataFrame({'광고비': [12]})))`;
 ---
 <Lesson day={13} period={3} goals={goals}>
@@ -86,11 +86,11 @@ print(model.predict(pd.DataFrame({'광고비': [12]})))`;
   <h2 id="code">코랩에서 확인하기</h2>
   <Activity title="광고비 데이터로 오차 구하기" time="약 15분" kind="실습">
     <CodeBox title="상관 계수와 회귀 직선" code={c1} />
-    <CodeBox title="오차, MAE, MSE, R²" code={c2} />
+    <CodeBox blanks title="오차, MAE, MSE, R²" code={c2} />
     <Short q="출력된 R²를 소수 둘째 자리까지 적어요." answer="0.94" hints={['0.938…이 나와요.']}>
       <p slot="explain">약 0.94예요. 매출액이 흩어진 정도의 94%를 광고비로 설명할 수 있어요. MAE는 약 0.77(백만 원), MSE는 약 0.83이에요.</p>
     </Short>
-    <CodeBox title="사이킷런으로 같은 계산" code={c3} />
+    <CodeBox blanks title="사이킷런으로 같은 계산" code={c3} />
   </Activity>
   <Callout title="X는 표, y는 열 하나">
     <p><code>fit(ads[['광고비']], ads['매출액'])</code>에서 X는 대괄호를 두 겹 써서 표(DataFrame)로 넘겨요. 독립 변수가 여럿일 수 있기 때문이에요. 다음 시간에는 독립 변수를 여러 개 넣어 봐요.</p>

@@ -23,8 +23,8 @@ cpi = pd.read_csv('https://riverstone913.github.io/ds-site/data/cpi_real.csv')
 virtual = pd.read_csv('https://riverstone913.github.io/ds-site/data/cpi_virtual.csv')`;
 
 const c1 = `# 가로(연도가 열) → 세로(연도가 값) 모양으로 바꾸기
-long = cpi.melt(id_vars='항목', var_name='연도', value_name='값')
-long['연도'] = long['연도'].astype(int)   # 글자 '2015' → 수 2015
+long = cpi.«melt»(id_vars=«'항목'|"항목"», var_name='연도', value_name='값')
+long['연도'] = long['연도'].«astype»(«int»)   # 글자 '2015' → 수 2015
 print(long.shape)
 long.head()`;
 
@@ -55,8 +55,8 @@ print(vlong[vlong['값'].isna()])                  # 빈칸
 print(vlong.groupby('항목')['값'].describe().round(1))   # 항목별 요약`;
 
 const c6 = `# ① 입력 오류는 빈칸으로 바꾸고  ② 빈칸은 앞뒤 해의 값으로 채우기(선형 보간)
-vlong.loc[(vlong['항목'] == '식료품') & (vlong['값'] > 20), '값'] = None
-vlong['값'] = vlong.groupby('항목')['값'].transform(lambda s: s.interpolate())
+vlong.loc[(vlong['항목'] == '식료품') & (vlong['값'] > 20), '값'] = «None»
+vlong['값'] = vlong.groupby('항목')['값'].«transform»(lambda s: s.«interpolate»())
 print(vlong[(vlong['연도'] == 2013) & (vlong['항목'] == '총지수(2025=100)')])
 print(vlong[(vlong['연도'] == 2017) & (vlong['항목'] == '식료품')])`;
 ---
@@ -67,7 +67,7 @@ print(vlong[(vlong['연도'] == 2017) & (vlong['항목'] == '식료품')])`;
   <h2 id="tidy">1. 표 모양 바꾸기</h2>
   <Activity title="가로에서 세로로" time="약 10분" kind="실습">
     <CodeBox title="준비와 불러오기" code={c0} />
-    <CodeBox title="melt로 세로 모양 만들기" code={c1} />
+    <CodeBox blanks title="melt로 세로 모양 만들기" code={c1} />
     <Short q="세로 모양으로 바꾼 표는 몇 행인가요?" answer="154" hints={['항목 14개 × 연도 11개예요.']}>
       <p slot="explain">14 × 11 = 154행이에요. 열은 항목, 연도, 값 세 개뿐이에요. 값이 바뀐 것이 아니라 놓인 모양만 바뀌었어요.</p>
     </Short>
@@ -103,7 +103,7 @@ print(vlong[(vlong['연도'] == 2017) & (vlong['항목'] == '식료품')])`;
     <Quiz q="항목별 요약에서 입력 오류가 있는 항목을 알아보는 단서는?" options={['식료품의 최댓값(max)이 31.0으로, 평균이나 다른 해(대부분 1~6)와 동떨어져 있다', '교통의 최솟값이 음수다', '총지수의 개수(count)가 25다']} answer={0}>
       교통의 음수 상승률은 값이 내린 해라서 있을 수 있어요. 총지수의 개수는 빈칸 때문에 24예요. 식료품 2017년의 31.0은 3.1을 잘못 찍은 것처럼 보이는 값이에요.
     </Quiz>
-    <CodeBox title="오류는 빈칸으로, 빈칸은 보간으로" code={c6} />
+    <CodeBox blanks title="오류는 빈칸으로, 빈칸은 보간으로" code={c6} />
     <Short q="보간으로 채운 데이터랜드 2013년 총지수는 얼마인가요? 소수 둘째 자리까지 적어요." answer="75.65|75.7" hints={['2012년(74.0)과 2014년(77.3)의 한가운데 값이에요.']}>
       <p slot="explain">75.65예요. 앞뒤 두 해 값의 평균이에요. 식료품 2017년도 같은 방법으로 3.65가 돼요.</p>
     </Short>

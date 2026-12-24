@@ -23,12 +23,12 @@ from sklearn.cluster import KMeans
 score = pd.read_csv('https://riverstone913.github.io/ds-site/data/score.csv')
 X = score[['국어', '수학', '영어', '과학']]`;
 
-const c1 = `km = KMeans(n_clusters=4, n_init=10, random_state=1234)
-score['군집'] = km.fit_predict(X)
+const c1 = `km = «KMeans»(n_clusters=«4», n_init=10, random_state=1234)
+score['군집'] = km.«fit_predict»(X)
 print(score['군집'].value_counts())
 
 # 군집별 평균 점수 = 군집의 특징
-means = score.groupby('군집')[['국어', '수학', '영어', '과학']].mean().round(1)
+means = score.«groupby»(«'군집'|"군집"»)[['국어', '수학', '영어', '과학']].mean().round(1)
 print(means)`;
 
 const c2 = `# 군집별 평균을 막대그래프로
@@ -61,7 +61,7 @@ print(pd.crosstab(score['군집'], score['계층']))`;
   <h2 id="fit">k = 4로 묶고 해석하기</h2>
   <Activity title="군집의 특징 찾기" time="약 25분" kind="실습">
     <CodeBox title="준비" code={c0} />
-    <CodeBox title="군집 만들기와 군집별 평균" code={c1} />
+    <CodeBox blanks title="군집 만들기와 군집별 평균" code={c1} />
     <p>출력된 군집 번호(0~3)는 실행 환경에 따라 순서가 바뀔 수 있어요. 번호가 아니라 <strong>평균 점수의 모양</strong>으로 군집을 찾아요.</p>
     <Short q="수학·과학 평균이 높고(85 이상) 국어·영어 평균이 낮은(60 이하) 군집은 몇 명인가요?" answer="8" hints={['means 표에서 수학·과학이 높은 줄을 찾고, value_counts에서 그 번호의 인원을 읽어요.']}>
       <p slot="explain">8명이에요. 국어 약 54.5, 수학 약 85.1, 영어 약 57.5, 과학 약 87.8인 군집이에요.</p>

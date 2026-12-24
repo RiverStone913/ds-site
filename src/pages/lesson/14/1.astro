@@ -35,16 +35,16 @@ print(bike.groupby('날씨')['대여량'].mean().round(1))
 print(bike.groupby('근무일')['대여량'].mean().round(1))`;
 
 const c3 = `# 대여량과 다른 변수의 상관 계수
-print(bike[['대여량', '기온', '습도', '풍속', '근무일', '날씨']].corr()['대여량'].round(2))
+print(bike[['대여량', '기온', '습도', '풍속', '근무일', '날씨']].«corr»()['대여량'].round(2))
 
-plt.scatter(bike['기온'], bike['대여량'], alpha=0.5)
+plt.«scatter»(bike['기온'], bike['대여량'], alpha=0.5)
 plt.xlabel('기온(°C)'); plt.ylabel('대여량'); plt.show()`;
 
 const c4 = `import statsmodels.api as sm
-X = sm.add_constant(bike[['기온']])   # 절편(const)을 넣어 준다
+X = sm.«add_constant»(bike[['기온']])   # 절편(const)을 넣어 준다
 y = bike['대여량']
-result = sm.OLS(y, X).fit()          # 최소 제곱법으로 회귀 직선 구하기
-print(result.summary())`;
+result = sm.«OLS»(y, X).«fit»()          # 최소 제곱법으로 회귀 직선 구하기
+print(result.«summary»())`;
 
 const c5 = `# 회귀 직선을 산점도 위에 그리기
 plt.scatter(bike['기온'], bike['대여량'], alpha=0.4)
@@ -76,14 +76,14 @@ plt.xlabel('기온(°C)'); plt.ylabel('대여량'); plt.show()`;
   </Activity>
 
   <h2 id="corr">관계 있는 변수 고르기</h2>
-  <CodeBox title="상관 계수와 산점도" code={c3} />
+  <CodeBox blanks title="상관 계수와 산점도" code={c3} />
   <Quiz q="대여량과의 상관 계수가 기온 0.87, 습도 −0.23, 풍속 0.07이에요. 단순 회귀의 독립 변수로 가장 알맞은 것은?" options={['풍속', '습도', '기온']} answer={2}>
     기온이 강한 양의 상관(0.87)을 보여요. 풍속(0.07)은 대여량과 직선 관계가 거의 없어요.
   </Quiz>
 
   <h2 id="ols">단순 선형 회귀 모델 만들기</h2>
   <p>statsmodels의 <strong>OLS</strong>(최소 제곱법)는 오차의 제곱 합이 가장 작은 직선을 구하고, 결과를 표(summary)로 자세히 보여 줘요. 통계적 회귀 분석이므로 데이터 전체를 써요.</p>
-  <CodeBox title="OLS로 회귀 분석" code={c4} />
+  <CodeBox blanks title="OLS로 회귀 분석" code={c4} />
   <p>summary 표에서 먼저 볼 곳은 세 군데예요.</p>
   <ul>
     <li><strong>R-squared</strong>: 결정 계수 — 0.750</li>

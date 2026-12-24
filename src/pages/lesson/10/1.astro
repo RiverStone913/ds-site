@@ -20,7 +20,7 @@ const goals = [
 const c1 = `import pandas as pd
 df = pd.read_csv('https://riverstone913.github.io/ds-site/data/store.csv')
 
-print(df.isnull().sum())          # 속성마다 결측치가 몇 개인지
+print(df.«isnull|isna»().«sum»())          # 속성마다 결측치가 몇 개인지
 df[df.isnull().any(axis=1)]       # 결측치가 하나라도 있는 줄 보기`;
 
 const c2 = `# 방법 1: 결측치가 있는 줄을 지우기
@@ -28,11 +28,11 @@ a = df.dropna()
 print('지우기 전', df.shape, '지운 뒤', a.shape)`;
 
 const c3 = `# 방법 2: 대푯값으로 채우기 (판매량은 '같은 상품'의 중앙값으로)
-water = df[df['상품'] == '생수']['판매량'].median()
+water = df[df['상품'] == '생수']['판매량'].«median»()
 print('생수 판매량 중앙값:', water)
 
 b = df.copy()
-b.loc[(b['상품'] == '생수') & (b['판매량'].isnull()), '판매량'] = water`;
+b.«loc»[(b['상품'] == '생수') & (b['판매량'].«isnull|isna»()), '판매량'] = water`;
 
 const c4 = `# 방법 3: 데이터를 보고 알맞은 값으로 채우기
 # 기온은 그날의 모든 상품 줄에 같은 값이 적혀 있다 → 같은 날짜의 다른 줄에서 가져온다
@@ -61,7 +61,7 @@ print(b.isnull().sum())`;
   ]}>
     0이나 "없음"은 관측된 값이에요. 값이 비어 있는 것과는 달라요. 거꾸로, 빈칸을 0으로 채워 두면 "하나도 안 팔림"으로 잘못 읽히니 조심해야 해요.
   </Classify>
-  <CodeBox title="결측치 찾기" code={c1} />
+  <CodeBox blanks title="결측치 찾기" code={c1} />
   <Short q="결과를 보고, 결측치가 있는 줄은 모두 몇 줄인지 적어요. 수만 적어요." answer="2" hints={[
     '두 번째 결과 표의 줄 수를 세요.',
     '기온이 빈 줄 하나, 판매량이 빈 줄 하나예요.',
@@ -79,7 +79,7 @@ print(b.isnull().sum())`;
   <Short q="dropna()로 지운 뒤에는 몇 줄이 남나요? 수만 적어요." answer="178" hints={['처음 180줄에서 결측치가 있는 줄을 빼요.']}>
     <p slot="explain">180 − 2 = 178줄이에요. 두 줄쯤은 지워도 큰 문제가 없어 보이지만, 지운 줄의 다른 속성(그날 아이스크림이 10개 팔린 사실)까지 함께 사라져요.</p>
   </Short>
-  <CodeBox title="방법 2: 같은 상품의 중앙값으로 채우기" code={c3} />
+  <CodeBox blanks title="방법 2: 같은 상품의 중앙값으로 채우기" code={c3} />
   <Quiz q="생수의 빈 판매량을 '전체 판매량의 평균(약 28.5)'이 아니라 '생수 판매량의 중앙값'으로 채운 까닭은?" options={['중앙값이 계산하기 쉬워서', '상품마다 잘 팔리는 정도가 다르고, 전체 평균은 이상치(480)에도 끌려가 있어서', '평균은 판다스로 구할 수 없어서']} answer={1}>
     전체 평균에는 다른 상품의 판매량과 튀는 값 480이 섞여 있어요. 같은 상품의 값, 그리고 튀는 값에 덜 흔들리는 중앙값으로 채우는 편이 실제와 가까워요. 대치할 값을 고를 때도 데이터를 이해해야 해요.
   </Quiz>
