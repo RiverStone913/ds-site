@@ -123,9 +123,17 @@ const cardWord = nConcept === cards.length ? '개념 카드' : nConcept === 0 ? 
 </style>
 
 <script>
+  import { PFX } from '../scripts/sitedata.js';
   const box = document.querySelector('[data-extras]');
   if (box) {
     const page = box.dataset.extrasPage;
+    // [2026-12-28] 더 해 보기에서 한 것을 이 기기(localStorage)에도 남긴다. 차시 기록 PDF(print/memo)가 읽어 PDF에 넣고,
+    // 인쇄할 때 메모와 함께 기록 서버의 "활동기록" 시트로 보낸다. 학번을 바꾸어 접속하면 widgets.js 가 이 기기 기록과 함께 지운다.
+    const exKey = (k) => `${PFX}:ex:${k}:${page}`;
+    const exGet = (k, d) => { try { return JSON.parse(localStorage.getItem(exKey(k)) || 'null') || d; } catch { return d; } };
+    const exSet = (k, v) => { try { localStorage.setItem(exKey(k), JSON.stringify(v)); } catch { /* 저장이 막힌 환경 */ } };
+    const syn = exGet('syn', { opened: [], pq: {} });
+    const chs = exGet('ch', { text: '', sent: null, hints: 0, ex: false });
     const log = (detail) => window.dispatchEvent(new CustomEvent('extra-log', { detail: { page, label: '', ok: true, right: 0, total: 0, try: 1, hints: 0, ...detail } }));
     const basic = box.querySelector('[data-extra-basic]');
 
@@ -135,6 +143,7 @@ const cardWord = nConcept === cards.length ? '개념 카드' : nConcept === 0 ? 
       card.addEventListener('toggle', () => {
         if (!card.open || opened.has(card.dataset.syn)) return;
         opened.add(card.dataset.syn);
+        if (!syn.opened.includes(card.dataset.syn)) { syn.opened.push(card.dataset.syn); exSet('syn', syn); }
         log({ item: `${page}-s-${card.dataset.syn}`, kind: '구문 카드', label: card.dataset.synTitle });
       });
     });
@@ -157,6 +166,7 @@ const cardWord = nConcept === cards.length ? '개념 카드' : nConcept === 0 ? 
         if (ok || tries >= 2) ex.hidden = false;
         if (!done) log({ item: `${page}-q-${card.dataset.syn}`, kind: '구문 연습', label: card.dataset.synTitle, ok, right: ok ? 1 : 0, total: 1, try: tries });
         if (ok) done = true;
+        if (syn.pq[card.dataset.syn] !== true) { syn.pq[card.dataset.syn] = ok; exSet('syn', syn); }
       };
       pr.querySelector('[data-syn-check]').addEventListener('click', check);
       input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); check(); } });
@@ -185,14 +195,16 @@ const cardWord = nConcept === cards.length ? '개념 카드' : nConcept === 0 ? 
       const ta = adv.querySelector('[data-ch-text]');
       const st = adv.querySelector('[data-ch-state]');
       const say = (t, bad) => { st.textContent = t; st.dataset.state = bad ? 'no' : 'ok'; };
-      const KEY = `extra-ch:${page}`;
-      try { const saved = JSON.parse(sessionStorage.getItem(KEY) || 'null'); if (saved) { ta.value = saved.text || ''; } } catch { /* 무시 */ }
-      ta.addEventListener('input', () => { try { sessionStorage.setItem(KEY, JSON.stringify({ text: ta.value })); } catch { /* 무시 */ } });
+      // 쓰던 답은 이 기기에 남긴다(탭을 닫아도, PDF 창을 열어도 남는다)
+      ta.value = chs.text || '';
+      ta.addEventListener('input', () => { chs.text = ta.value; exSet('ch', chs); });
       // 힌트: 누를 때마다 하나씩 연다. 예시: 펼칠 때 한 번 기록(선생님이 "힌트를 보고 냈는지" 참고)
       const hbtn = adv.querySelector('[data-ch-hint-btn]');
       if (hbtn) {
         const total = Number(hbtn.dataset.total) || 0;
         let shown = 0;
+        const reveal = () => { for (let i = 1; i <= shown; i += 1) { const li = adv.querySelector(`[data-ch-hint="${i}"]`); if (li) li.hidden = false; } hbtn.textContent = shown >= total ? `힌트를 모두 열었어요 (${shown}/${total})` : `힌트 더 보기 (${shown}/${total})`; if (shown >= total) hbtn.disabled = true; };
+        if (chs.hints > 0) { shown = Math.min(chs.hints, total); reveal(); } // 전에 연 힌트는 다시 보인다
         hbtn.addEventListener('click', () => {
           if (shown >= total) return;
           shown += 1;
@@ -200,12 +212,13 @@ const cardWord = nConcept === cards.length ? '개념 카드' : nConcept === 0 ? 
           if (li) li.hidden = false;
           hbtn.textContent = shown >= total ? `힌트를 모두 열었어요 (${shown}/${total})` : `힌트 더 보기 (${shown}/${total})`;
           if (shown >= total) hbtn.disabled = true;
+          chs.hints = Math.max(chs.hints || 0, shown); exSet('ch', chs);
           log({ item: `${page}-s-chhint-${shown}`, kind: '심화 힌트', label: adv.dataset.chTitle });
         });
       }
       const ex = adv.querySelector('[data-ch-ex]');
       let exLogged = false;
-      if (ex) ex.addEventListener('toggle', () => { if (ex.open && !exLogged) { exLogged = true; log({ item: `${page}-s-chex`, kind: '심화 예시', label: adv.dataset.chTitle }); } });
+      if (ex) ex.addEventListener('toggle', () => { if (ex.open && !exLogged) { exLogged = true; chs.ex = true; exSet('ch', chs); log({ item: `${page}-s-chex`, kind: '심화 예시', label: adv.dataset.chTitle }); } });
       let openedAdv = false;
       adv.addEventListener('toggle', () => { if (adv.open && !openedAdv) { openedAdv = true; log({ item: `${page}-s-challenge`, kind: '심화 열기', label: adv.dataset.chTitle }); } });
       adv.querySelector('[data-ch-submit]').addEventListener('click', () => {
@@ -213,6 +226,7 @@ const cardWord = nConcept === cards.length ? '개념 카드' : nConcept === 0 ? 
         if (text.length < 5) { say('내용을 조금 더 써 주세요.', true); return; }
         say('보내는 중…');
         window.dispatchEvent(new CustomEvent('extra-submit', { detail: { page, title: adv.dataset.chTitle, text, done: (d) => {
+          if (d && d.ok) { chs.text = ta.value; chs.sent = new Date().toISOString(); exSet('ch', chs); }
           if (d && d.ok) say(`냈어요(${new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}). 고쳐서 다시 내도 돼요.`);
           else if (d && d.error === 'no-who') say('먼저 이 쪽 위에서 학번으로 접속해 주세요.', true);
           else if (d && d.error === 'teacher') say('교사용 기기에서는 내지 않아요.', true);

@@ -4,7 +4,7 @@ import { TRACK_URL } from '../data/config.js';
 
 const KEY = 'ds:site';
 /** 이 사이트가 탭 저장소(sessionStorage)에 쓰는 이름 앞부분 */
-export const PFX = 'info';
+export const PFX = 'ds'; // [2026-12-28] 'info'로 남아 있던 것을 고침(같은 주소의 정보 사이트와 탭 저장소 이름이 겹쳤음)
 const TTL = 30000;
 
 export const ERR = {
