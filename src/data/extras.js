@@ -679,7 +679,7 @@ export const CH_HELP = {
     example: '<p>(1, 1) → 군집 1(거리 0), (2, 1) → 군집 ○ …<br>새 중심 1 = (x 평균, y 평균) = (○, ○)</p>',
   },
   d16p1: {
-    hints: ['시작 코드가 날짜별 표 <code>day</code>(기온 평균, 판매량 합계)를 만들어요. <code>day.head()</code>로 먼저 확인해요.', '정규화 전: 수업처럼 <code>km = KMeans(n_clusters=3, n_init=10, random_state=1234)</code>, <code>km.fit(day)</code> 뒤 <code>km.labels_</code>. 정규화 후: <code>MinMaxScaler().fit_transform(t)</code>(Ⅱ-01-2 2차시, 13차시)로 바꾼 값을 넣고 다시 묶어요.', '두 결과에서 군집별 기온·합계 평균을 보고, 어느 속성이 묶는 데 더 큰 영향을 주었는지 적어요.'],
+    hints: ['시작 코드가 날짜별 표 <code>day</code>(기온 평균, 판매량 합계)를 만들어요. <code>day.head()</code>로 먼저 확인해요.', '정규화 전: 수업처럼 <code>km = KMeans(n_clusters=3, n_init=10, random_state=1234)</code>, <code>km.fit(day)</code> 뒤 <code>km.labels_</code>. 정규화 후: <code>MinMaxScaler().fit_transform(day)</code>(Ⅱ-01-2 2차시, 13차시)로 바꾼 값을 넣고 다시 묶어요.', '두 결과에서 군집별 기온·합계 평균을 보고, 어느 속성이 묶는 데 더 큰 영향을 주었는지 적어요.'],
     example: '<p>정규화 전에는 판매량 합계(수백 단위)만으로 나뉘어, 군집마다 기온 평균이 비슷했어요. 정규화 뒤에는 …</p>',
   },
   d16p2: {
