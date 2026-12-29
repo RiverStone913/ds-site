@@ -13,6 +13,14 @@ export const REPO = 'https://github.com/RiverStone913/ds-site';
 
 export const versions = [
   {
+    v: '0.5.1',
+    date: '2026-12-29',
+    title: '수행평가 안내 공개 단추',
+    changes: [
+      ['교사용', '교사용 쪽 모음에 "수행평가 안내 공개" 단추 3개를 넣음. 그동안 단추가 어느 쪽에도 없어 수행 차시(17·26·36차시)의 안내를 공개할 수 없었음. 기록 서버 교체는 필요 없음(Code.gs에 이미 있음).'],
+    ],
+  },
+  {
     v: '0.5',
     date: '2026-12-28',
     title: '학생별 분석에 심화 힌트·예시 사용 보이기',
