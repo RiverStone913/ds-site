@@ -36,6 +36,7 @@ both.groupby('동아리')['정보'].mean()`;
 
 const c3 = `# 어느 한쪽에만 있는 학생까지 모두 남기기
 pd.merge(info, score, on='학번', how='outer')`;
+import MergeSim from '../../../components/MergeSim.astro';
 ---
 <Lesson day={6} period={1} goals={goals}>
   <h2 id="open">생각 열기: 산타클로스의 선물 관리</h2>
@@ -86,7 +87,9 @@ pd.merge(info, score, on='학번', how='outer')`;
   </Quiz>
   <CodeBox title="모두 남기는 통합" code={c3} />
 
-  <h2 id="activity">데이터 통합하기</h2>
+  <MergeSim id="l06p1-merge" />
+
+<h2 id="activity">데이터 통합하기</h2>
   <p>세 데이터셋이 있어요.</p>
   <div class="table-wrap">
     <table>

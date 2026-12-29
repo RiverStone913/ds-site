@@ -1,0 +1,72 @@
+---
+// 데이터 합치기(merge) 시뮬레이션. 쪽의 예제(학번 1101~1106)와 다른 데이터: 동아리 회원표와 대회 참가표.
+// how = inner / left / right / outer 를 바꾸며 어떤 행이 남고 어디에 빈 값(NaN)이 생기는지 본다.
+const { id = 'merge', title = '시뮬레이션: 두 표를 기준 열로 합치기' } = Astro.props;
+---
+<div class="widget mergesim" data-merge={id}>
+  <p class="widget__q">{title}</p>
+  <div class="mergesim__tabs" role="group" aria-label="합치는 방법">
+    <button type="button" class="btn" data-how="inner">inner</button>
+    <button type="button" class="btn btn--ghost" data-how="left">left</button>
+    <button type="button" class="btn btn--ghost" data-how="right">right</button>
+    <button type="button" class="btn btn--ghost" data-how="outer">outer</button>
+  </div>
+  <div class="mergesim__grid">
+    <div><p class="mergesim__cap">왼쪽 표 members (동아리 회원)</p><div class="table-wrap"><table data-left></table></div></div>
+    <div><p class="mergesim__cap">오른쪽 표 contest (대회 참가)</p><div class="table-wrap"><table data-right></table></div></div>
+  </div>
+  <pre class="mergesim__code" data-code></pre>
+  <p class="mergesim__cap">결과 <span data-rows></span></p>
+  <div class="table-wrap"><table data-out></table></div>
+  <p class="fb" data-say aria-live="polite"></p>
+</div>
+
+<style is:global>
+  .mergesim__tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .mergesim__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .mergesim__cap { margin: 4px 0; font-weight: 700; font-size: 0.9rem; }
+  .mergesim table { font-size: 0.88rem; }
+  .mergesim td, .mergesim th { text-align: center; }
+  .mergesim .is-only { background: #fff4e0; }
+  .mergesim .is-both { background: #e6f5f3; }
+  .mergesim .is-nan { color: var(--red); font-style: italic; }
+  .mergesim__code { margin: 8px 0; padding: 8px 10px; background: var(--code-bg, #f3f4f6); border-radius: 6px; font-family: var(--mono, ui-monospace, monospace); font-size: 0.85rem; }
+</style>
+
+<script>
+  function setup(root) {
+    const $ = (s) => root.querySelector(s);
+    const L = [['A01', '하늘', 2], ['A02', '바다', 1], ['A03', '숲', 2], ['A04', '별', 1]];
+    const R = [['A02', '로봇', 88], ['A03', '앱', 75], ['A05', '로봇', 91]];
+    const lk = new Set(L.map((r) => r[0])), rk = new Set(R.map((r) => r[0]));
+    const cls = (id) => (lk.has(id) && rk.has(id) ? 'is-both' : 'is-only');
+    const row = (cells, c) => `<tr class="${c}">${cells.map((v) => (v === null ? '<td class="is-nan">NaN</td>' : `<td>${v}</td>`)).join('')}</tr>`;
+    $('[data-left]').innerHTML = '<thead><tr><th>id</th><th>이름</th><th>학년</th></tr></thead><tbody>' + L.map((r) => row(r, cls(r[0]))).join('') + '</tbody>';
+    $('[data-right]').innerHTML = '<thead><tr><th>id</th><th>종목</th><th>점수</th></tr></thead><tbody>' + R.map((r) => row(r, cls(r[0]))).join('') + '</tbody>';
+    const SAY = {
+      inner: '양쪽 표에 모두 있는 id(A02, A03)만 남았어요. 짝이 없는 행은 사라져요.',
+      left: '왼쪽 표의 행은 모두 남았어요. 대회에 나가지 않은 A01, A04는 종목·점수가 NaN이에요.',
+      right: '오른쪽 표의 행은 모두 남았어요. 회원표에 없는 A05는 이름·학년이 NaN이에요.',
+      outer: '양쪽의 모든 id가 남았어요. 짝이 없는 쪽 칸은 모두 NaN이 돼요. 행 수가 가장 많아요.',
+    };
+    function show(how) {
+      root.querySelectorAll('[data-how]').forEach((b) => { const on = b.dataset.how === how; b.className = on ? 'btn' : 'btn btn--ghost'; b.setAttribute('aria-pressed', String(on)); });
+      let ids;
+      if (how === 'inner') ids = L.map((r) => r[0]).filter((k) => rk.has(k));
+      else if (how === 'left') ids = L.map((r) => r[0]);
+      else if (how === 'right') ids = R.map((r) => r[0]);
+      else ids = [...new Set([...L.map((r) => r[0]), ...R.map((r) => r[0])])].sort();
+      const out = ids.map((k) => {
+        const l = L.find((r) => r[0] === k), r = R.find((x) => x[0] === k);
+        return row([k, l ? l[1] : null, l ? l[2] : null, r ? r[1] : null, r ? r[2] : null], cls(k));
+      });
+      $('[data-out]').innerHTML = '<thead><tr><th>id</th><th>이름</th><th>학년</th><th>종목</th><th>점수</th></tr></thead><tbody>' + out.join('') + '</tbody>';
+      $('[data-rows]').textContent = `(${ids.length}행)`;
+      $('[data-code]').textContent = `pd.merge(members, contest, on='id', how='${how}')`;
+      $('[data-say]').textContent = SAY[how] + ' 초록 행은 양쪽에 다 있는 id, 노란 행은 한쪽에만 있는 id예요.';
+    }
+    root.querySelectorAll('[data-how]').forEach((b) => b.addEventListener('click', () => show(b.dataset.how)));
+    show('inner');
+  }
+  document.querySelectorAll('[data-merge]').forEach(setup);
+</script>

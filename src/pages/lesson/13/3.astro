@@ -42,6 +42,7 @@ print(model.coef_, model.intercept_)
 pred = model.«predict»(ads[['광고비']])
 print(mean_absolute_error(ads['매출액'], pred), mean_squared_error(ads['매출액'], pred), «r2_score»(ads['매출액'], pred))
 print(model.predict(pd.DataFrame({'광고비': [12]})))`;
+import ErrorSim from '../../../components/ErrorSim.astro';
 ---
 <Lesson day={13} period={3} goals={goals}>
   <h2 id="open">생각 열기: 어느 직선이 더 나을까?</h2>
@@ -67,7 +68,9 @@ print(model.predict(pd.DataFrame({'광고비': [12]})))`;
   <h2 id="r2">결정 계수 R²</h2>
   <p><strong>결정 계수 R²</strong>는 종속 변수가 흩어진 정도 가운데 모델(독립 변수)이 설명하는 몫이에요. 0~1 사이 값이며 1에 가까울수록 모델이 데이터를 잘 설명해요. 예를 들어 R² = 0.75면 "대여량의 흩어짐 가운데 75%를 기온으로 설명할 수 있다"고 읽어요.</p>
 
-  <h2 id="two">통계적 회귀와 머신러닝 회귀</h2>
+  <ErrorSim id="l13p3-error" />
+
+<h2 id="two">통계적 회귀와 머신러닝 회귀</h2>
   <div class="table-wrap">
     <table>
       <thead><tr><th></th><th>통계적 회귀 분석</th><th>머신러닝 회귀 분석</th></tr></thead>

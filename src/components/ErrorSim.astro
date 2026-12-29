@@ -1,0 +1,77 @@
+---
+// 오차 지표 시뮬레이션: 예측값 점을 끌어(또는 슬라이더로) 바꾸며 MAE, MSE, R²가 어떻게 변하는지 본다.
+// 쪽 예제(실제 3, 5, 8)와 다른 데이터: 공부 시간에 따른 실제 점수 5개.
+const { id = 'error', title = '시뮬레이션: 예측이 바뀌면 오차 지표는 어떻게 바뀔까?' } = Astro.props;
+---
+<div class="widget errorsim" data-error={id}>
+  <p class="widget__q">{title}</p>
+  <p class="errorsim__hint">파란 점은 실제 값, 주황 점은 예측값이에요. 슬라이더로 예측값을 바꿔 보세요.</p>
+  <div class="errorsim__wrap">
+    <canvas width="360" height="240" data-cv aria-label="실제 값과 예측값, 오차 막대"></canvas>
+    <div class="errorsim__sl" data-sl></div>
+  </div>
+  <div class="errorsim__btns">
+    <button type="button" class="btn btn--ghost" data-preset="good">잘 맞는 예측</button>
+    <button type="button" class="btn btn--ghost" data-preset="mean">모두 평균으로 예측</button>
+    <button type="button" class="btn btn--ghost" data-preset="outlier">한 개만 크게 틀림</button>
+  </div>
+  <div class="table-wrap"><table><tbody>
+    <tr><th>MAE (오차 절댓값의 평균)</th><td data-mae></td></tr>
+    <tr><th>MSE (오차 제곱의 평균)</th><td data-mse></td></tr>
+    <tr><th>R² (1 − 오차 제곱 합 ÷ 평균과의 차 제곱 합)</th><td data-r2></td></tr>
+  </tbody></table></div>
+  <p class="fb" data-say aria-live="polite"></p>
+</div>
+
+<style is:global>
+  .errorsim__hint { margin: 0 0 6px; font-size: 0.9rem; color: var(--text-soft); }
+  .errorsim__wrap { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+  .errorsim canvas { width: 360px; max-width: 100%; height: auto; background: #fff; border: 1px solid var(--line); border-radius: 6px; }
+  .errorsim__sl { display: grid; gap: 4px; font-size: 0.88rem; }
+  .errorsim__sl input { width: 140px; vertical-align: middle; }
+  .errorsim__btns { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  .errorsim td { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+</style>
+
+<script>
+  function setup(root) {
+    const $ = (s) => root.querySelector(s), cv = $('[data-cv]'), g = cv.getContext('2d'), W = cv.width, H = cv.height;
+    const X = [1, 2, 3, 4, 5], Y = [52, 60, 63, 75, 80], mean = Y.reduce((a, b) => a + b) / Y.length;
+    let P = [54, 58, 66, 72, 82];
+    const PRE = { good: [54, 58, 66, 72, 82], mean: Y.map(() => mean), outlier: [52, 60, 63, 75, 60] };
+    const box = $('[data-sl]');
+    X.forEach((x, i) => {
+      const l = document.createElement('label');
+      l.innerHTML = `${x}시간: 실제 ${Y[i]}, 예측 <input type="range" min="40" max="95" step="1" data-i="${i}" /> <b></b>`;
+      box.append(l);
+    });
+    const inputs = [...box.querySelectorAll('input')];
+    function update() {
+      inputs.forEach((inp, i) => { inp.value = String(P[i]); inp.nextElementSibling.textContent = (+P[i]).toFixed(P[i] % 1 ? 1 : 0); });
+      const e = Y.map((y, i) => y - P[i]), n = Y.length;
+      const mae = e.reduce((a, v) => a + Math.abs(v), 0) / n, sse = e.reduce((a, v) => a + v * v, 0), mse = sse / n;
+      const sst = Y.reduce((a, y) => a + (y - mean) ** 2, 0), r2 = 1 - sse / sst;
+      $('[data-mae]').textContent = mae.toFixed(2); $('[data-mse]').textContent = mse.toFixed(2); $('[data-r2]').textContent = r2.toFixed(3);
+      const pl = 34, pb = 24, pt = 10, pr = 10, Xs = (x) => pl + ((x - 0.5) / 5) * (W - pl - pr), Ys = (v) => pt + (1 - (v - 40) / 55) * (H - pt - pb);
+      g.clearRect(0, 0, W, H); g.font = '11px sans-serif'; g.strokeStyle = '#eee'; g.fillStyle = '#666';
+      [40, 55, 70, 85].forEach((v) => { g.beginPath(); g.moveTo(pl, Ys(v)); g.lineTo(W - pr, Ys(v)); g.stroke(); g.fillText(String(v), 6, Ys(v) + 4); });
+      X.forEach((x) => g.fillText(x + '시간', Xs(x) - 12, H - 6));
+      g.strokeStyle = '#999'; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(pl, Ys(mean)); g.lineTo(W - pr, Ys(mean)); g.stroke(); g.setLineDash([]);
+      g.fillText('평균 ' + mean.toFixed(0), W - 58, Ys(mean) - 4);
+      X.forEach((x, i) => {
+        g.strokeStyle = '#c0392b'; g.lineWidth = 2; g.beginPath(); g.moveTo(Xs(x), Ys(Y[i])); g.lineTo(Xs(x), Ys(P[i])); g.stroke(); g.lineWidth = 1;
+        g.fillStyle = '#1f5fa8'; g.beginPath(); g.arc(Xs(x), Ys(Y[i]), 5, 0, 7); g.fill();
+        g.fillStyle = '#e67e22'; g.beginPath(); g.arc(Xs(x), Ys(P[i]), 5, 0, 7); g.fill();
+      });
+      const big = Math.max(...e.map(Math.abs));
+      $('[data-say]').textContent = Math.abs(r2) < 0.02 ? 'R²가 0에 가까워요. 모두 평균으로 예측한 것과 같은 수준이라는 뜻이에요.'
+        : r2 < 0 ? 'R²가 0보다 작아요. 그냥 평균으로 예측하는 것보다도 못한 모델이에요.'
+        : big >= 12 && mse > mae * 4 ? '한 개만 크게 틀렸는데 MSE가 MAE보다 훨씬 크게 늘었어요. 제곱을 하므로 큰 오차에 더 민감해요.'
+        : `빨간 선이 오차예요. 선이 짧을수록 MAE·MSE는 작아지고 R²는 1에 가까워져요. (지금 R² = ${r2.toFixed(2)})`;
+    }
+    inputs.forEach((inp) => inp.addEventListener('input', () => { P[+inp.dataset.i] = +inp.value; update(); }));
+    root.querySelectorAll('[data-preset]').forEach((b) => b.addEventListener('click', () => { P = PRE[b.dataset.preset].slice(); update(); }));
+    update();
+  }
+  document.querySelectorAll('[data-error]').forEach(setup);
+</script>
