@@ -13,6 +13,14 @@ export const REPO = 'https://github.com/RiverStone913/ds-site';
 
 export const versions = [
   {
+    v: '0.7.1',
+    date: '2026-12-30',
+    title: '데이터 합치기 시뮬레이션: 코드 글자 색',
+    changes: [
+      ['고침', 'Ⅰ-02-2(7차시) 데이터 합치기 시뮬레이션: 코드 상자 글자가 어두운 바탕에 묻혀 보이지 않던 것을 고침'],
+    ],
+  },
+  {
     v: '0.7',
     date: '2026-12-30',
     title: '웹 시뮬레이션 3개(데이터 합치기·오차 지표·계층적 군집)',
