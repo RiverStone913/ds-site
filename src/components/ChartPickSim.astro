@@ -1,0 +1,89 @@
+---
+// 그래프 고르기 시뮬레이션(Ⅱ-02-1 2차시 범주형 데이터의 시각화): 데이터(연습용)와 그래프 종류를 고르면 그 그래프를 그리고,
+// 그 데이터에 알맞은지(범주형은 떨어진 막대·원, 수치형은 붙은 막대=히스토그램, 시간 순서는 꺾은선)를 알려 준다.
+const { id = 'chartpick', title = '시뮬레이션: 이 데이터에는 어떤 그래프가 알맞을까?' } = Astro.props;
+---
+<div class="widget cpsim" data-chartpick={id}>
+  <p class="widget__q">{title}</p>
+  <div class="cpsim__ctl">
+    <label>데이터 <select data-d>
+      <option value="club">동아리별 학생 수(범주형)</option>
+      <option value="height">30명의 키(수치형)</option>
+      <option value="temp">월별 평균 기온(시간 순서)</option>
+      <option value="share">하루 휴대 전화 쓰는 곳 비율(전체의 부분)</option>
+    </select></label>
+    <div class="cpsim__btns" role="group" aria-label="그래프 종류">
+      <button type="button" class="btn" data-c="bar">막대그래프</button>
+      <button type="button" class="btn btn--ghost" data-c="hist">히스토그램</button>
+      <button type="button" class="btn btn--ghost" data-c="pie">원그래프</button>
+      <button type="button" class="btn btn--ghost" data-c="line">꺾은선그래프</button>
+    </div>
+  </div>
+  <canvas width="560" height="260" data-cv aria-label="고른 그래프"></canvas>
+  <pre class="cpsim__code" data-code></pre>
+  <p class="fb" data-say aria-live="polite"></p>
+</div>
+
+<style is:global>
+  .cpsim__ctl { display: grid; gap: 6px; margin-bottom: 8px; font-size: 0.9rem; }
+  .cpsim__btns { display: flex; flex-wrap: wrap; gap: 4px; }
+  .cpsim canvas { width: 100%; max-width: 560px; height: auto; display: block; background: #fff; border: 1px solid var(--line); border-radius: 6px; margin-bottom: 8px; }
+  .cpsim__code { margin: 0; padding: 8px 10px; background: var(--code-bg, #222); color: #f3f4f6; border-radius: 6px; font-family: var(--mono, monospace); font-size: 0.82rem; white-space: pre-wrap; }
+</style>
+
+<script>
+  function setup(root) {
+    const $ = (s) => root.querySelector(s), cv = $('[data-cv]'), g = cv.getContext('2d'), W = cv.width, H = cv.height;
+    const HT = [152, 155, 158, 160, 161, 162, 163, 163, 164, 165, 165, 166, 167, 167, 168, 168, 169, 170, 170, 171, 172, 173, 174, 175, 176, 177, 179, 181, 183, 186];
+    const D = {
+      club: { kind: '범주형', labels: ['방송', '과학', '미술', '축구', '독서'], vals: [12, 18, 9, 22, 7], col: "df['동아리']" },
+      height: { kind: '수치형', raw: HT, col: "df['키']" },
+      temp: { kind: '시간 순서', labels: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'], vals: [-2, 0, 6, 13, 18, 23, 26, 27, 22, 15, 7, 0], col: "df['기온']" },
+      share: { kind: '전체의 부분', labels: ['집', '학교', '이동 중', '학원', '그 밖'], vals: [45, 15, 20, 12, 8], col: "df['장소']" },
+    };
+    const OK = { club: { bar: 2, pie: 1, hist: 0, line: 0 }, height: { hist: 2, bar: 0, pie: 0, line: 0 }, temp: { line: 2, bar: 1, hist: 0, pie: 0 }, share: { pie: 2, bar: 1, hist: 0, line: 0 } };
+    const COL = ['#1a7f86', '#e67e22', '#8e44ad', '#1f5fa8', '#c0392b', '#2e7d32'];
+    let chart = 'bar';
+    // 수치형 데이터를 막대·원·꺾은선으로 그릴 때는 값마다(사람마다) 하나씩 그려 버린다(잘못 고른 결과가 보이게).
+    function series(d) { if (d.raw) return { labels: d.raw.map((_, i) => String(i + 1)), vals: d.raw }; return d; }
+    function axes(ymax, labels, gap) {
+      g.strokeStyle = '#999'; g.beginPath(); g.moveTo(40, 20); g.lineTo(40, 220); g.lineTo(W - 10, 220); g.stroke();
+      g.fillStyle = '#666'; g.font = '10px sans-serif'; g.fillText(String(ymax), 8, 24); g.fillText('0', 26, 222);
+      const n = labels.length, w = (W - 60) / n; labels.forEach((l, i) => { if (n <= 12 || i % 5 === 0) g.fillText(l, 44 + i * w + (gap ? w * 0.15 : 0), 236); });
+    }
+    function draw() {
+      const key = $('[data-d]').value, d = D[key]; g.clearRect(0, 0, W, H); g.font = '11px sans-serif';
+      if (chart === 'hist') {
+        const vals = d.raw || d.vals, lo = Math.floor(Math.min(...vals) / 5) * 5, hi = Math.ceil((Math.max(...vals) + 0.1) / 5) * 5, bins = [];
+        for (let b = lo; b < hi; b += 5) bins.push([b, vals.filter((v) => v >= b && v < b + 5).length]);
+        const ymax = Math.max(...bins.map((b) => b[1])), w = (W - 60) / bins.length; axes(ymax, bins.map((b) => String(b[0])), false);
+        bins.forEach(([, c], i) => { g.fillStyle = '#1f5fa8'; const h = (c / ymax) * 190; g.fillRect(44 + i * w, 220 - h, w, h); g.strokeStyle = '#fff'; g.strokeRect(44 + i * w, 220 - h, w, h); });
+        g.fillStyle = '#333'; g.fillText('구간(5씩)마다 개수, 막대가 붙어 있어요', 50, 14);
+      } else if (chart === 'pie') {
+        const s = series(d), tot = s.vals.reduce((a, b) => a + Math.max(0, b), 0); let a0 = -Math.PI / 2;
+        s.vals.forEach((v, i) => { const a = (Math.max(0, v) / tot) * Math.PI * 2; g.fillStyle = COL[i % COL.length]; g.beginPath(); g.moveTo(180, 130); g.arc(180, 130, 100, a0, a0 + a); g.fill(); g.strokeStyle = '#fff'; g.stroke(); a0 += a; });
+        if (s.labels.length <= 6) s.labels.forEach((l, i) => { g.fillStyle = COL[i]; g.fillRect(320, 50 + i * 22, 12, 12); g.fillStyle = '#333'; g.fillText(`${l} ${Math.round((s.vals[i] / tot) * 100)}%`, 338, 60 + i * 22); });
+        else { g.fillStyle = '#333'; g.fillText(`조각이 ${s.labels.length}개`, 320, 60); }
+      } else {
+        const s = series(d), mn = Math.min(0, ...s.vals), mx = Math.max(...s.vals), Y = (v) => 220 - ((v - mn) / (mx - mn || 1)) * 190, w = (W - 60) / s.vals.length;
+        axes(mx, s.labels, chart === 'bar');
+        if (chart === 'bar') s.vals.forEach((v, i) => { g.fillStyle = COL[0]; g.fillRect(44 + i * w + w * 0.15, Math.min(Y(v), Y(0)), w * 0.7, Math.abs(Y(v) - Y(0))); });
+        else { g.strokeStyle = COL[1]; g.lineWidth = 2; g.beginPath(); s.vals.forEach((v, i) => (i ? g.lineTo(44 + i * w + w / 2, Y(v)) : g.moveTo(44 + w / 2, Y(v)))); g.stroke(); g.lineWidth = 1; s.vals.forEach((v, i) => { g.fillStyle = COL[1]; g.beginPath(); g.arc(44 + i * w + w / 2, Y(v), 3, 0, 7); g.fill(); }); }
+      }
+      const codes = { bar: `plt.bar(이름, 값)`, hist: `plt.hist(${d.col}, bins=…)`, pie: `plt.pie(값, labels=이름, autopct='%1.1f%%')`, line: `plt.plot(순서, 값, marker='o')` };
+      $('[data-code]').textContent = codes[chart];
+      const score = OK[key][chart];
+      const why = {
+        club: { bar: '범주(동아리)마다 떨어진 막대로 크기를 견주기 좋아요.', pie: '전체에서 차지하는 몫을 보여 줄 수는 있지만, 비슷한 크기끼리 견주기는 막대가 더 쉬워요.', hist: '동아리는 수의 구간이 아니라 이름이라 히스토그램으로 나눌 수 없어요.', line: '동아리 사이에는 순서가 없어서 선으로 이으면 없는 흐름이 보이는 것처럼 돼요.' },
+        height: { hist: '키 같은 수치형 데이터는 구간으로 나눠 개수를 센 히스토그램으로 분포(가운데가 어디인지, 퍼진 정도)를 봐요.', bar: '30명을 한 명씩 막대로 그리면 분포가 보이지 않아요. 구간으로 묶어야 해요.', pie: '30조각의 원그래프는 아무것도 읽을 수 없어요.', line: '사람의 번호에는 순서의 뜻이 없어서 선으로 잇는 것이 맞지 않아요.' },
+        temp: { line: '달처럼 시간 순서가 있는 값은 꺾은선으로 오르내림을 봐요.', bar: '막대로도 견줄 수 있지만, 바뀌어 가는 흐름은 꺾은선이 더 잘 보여요.', hist: '기온 값의 구간별 개수가 아니라 달마다의 값을 보고 싶은 것이라 맞지 않아요.', pie: '기온은 전체의 부분이 아니고 영하도 있어서 원그래프가 될 수 없어요.' },
+        share: { pie: '합이 100%인 전체의 부분은 원그래프로 몫을 보여 주기 좋아요.', bar: '막대로도 견줄 수 있어요. 몫의 크기 차이를 정확히 견줄 때는 막대가 낫기도 해요.', hist: '장소는 이름(범주)이라 구간으로 나눌 수 없어요.', line: '장소 사이에는 순서가 없어서 선으로 잇는 것이 맞지 않아요.' },
+      }[key][chart];
+      $('[data-say]').textContent = `${['맞지 않아요', '쓸 수는 있어요', '알맞아요'][score]}: ${why}`;
+    }
+    root.querySelectorAll('[data-c]').forEach((b) => b.addEventListener('click', () => { chart = b.dataset.c; root.querySelectorAll('[data-c]').forEach((x) => (x.className = x === b ? 'btn' : 'btn btn--ghost')); draw(); }));
+    $('[data-d]').addEventListener('change', draw);
+    draw();
+  }
+  document.querySelectorAll('[data-chartpick]').forEach(setup);
+</script>

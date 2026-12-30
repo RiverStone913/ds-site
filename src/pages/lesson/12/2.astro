@@ -59,6 +59,7 @@ plt.scatter(dead['age'], dead['fare'], alpha=0.4, label='사망')
 plt.scatter(sv['age'], sv['fare'], alpha=0.4, label='생존')
 plt.xlabel('나이'); plt.ylabel('요금'); plt.ylim(0, 300); plt.legend()
 plt.show()`;
+import GroupRateSim from '../../../components/GroupRateSim.astro';
 ---
 <Lesson day={12} period={2} goals={goals}>
   <h2 id="open">생각 열기: 0과 1의 평균</h2>
@@ -72,7 +73,9 @@ plt.show()`;
   <CodeBox title="준비" code={c0} />
   <CodeBox title="가족 수 속성 만들기" code={c1} />
 
-  <h2 id="relation">속성 사이의 관계 탐색</h2>
+  <GroupRateSim id="l12p2-group" />
+
+<h2 id="relation">속성 사이의 관계 탐색</h2>
   <Activity title="무엇이 생존과 관계있었을까?" time="약 25분" kind="실습">
     <CodeBox blanks title="등급별·성별 생존 비율" code={c2} />
     <Short q="1등석 승객의 생존 비율은 몇 %인가요? 소수 첫째 자리에서 반올림해 정수로 적어요." answer="63" hints={['by_class의 1 옆 값(0.63…)을 백분율로 바꿔요.']}>

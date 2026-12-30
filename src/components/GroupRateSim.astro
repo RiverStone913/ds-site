@@ -1,0 +1,62 @@
+---
+// 0과 1의 평균 = 비율 시뮬레이션(Ⅱ-02-2 2차시): 0/1 열(연습용: 20명이 아침밥을 먹었으면 1)의 평균이 1인 것의 비율이 되는 것과,
+// groupby(묶을 열)['아침밥'].agg(['mean', 'count'])로 무리마다 비율과 사람 수를 함께 보는 것을 본다.
+// 칸을 누르면 0과 1을 바꿀 수 있다. 쪽의 타이타닉 데이터와 다르다.
+const { id = 'grouprate', title = '시뮬레이션: 0과 1의 평균은 비율' } = Astro.props;
+const ROWS = [
+  ['1학년', '버스', 1], ['1학년', '도보', 1], ['1학년', '버스', 0], ['1학년', '도보', 1], ['1학년', '버스', 0], ['1학년', '도보', 1], ['1학년', '자전거', 1],
+  ['2학년', '버스', 0], ['2학년', '도보', 1], ['2학년', '버스', 0], ['2학년', '도보', 0], ['2학년', '버스', 1], ['2학년', '도보', 1],
+  ['3학년', '버스', 0], ['3학년', '버스', 0], ['3학년', '도보', 1], ['3학년', '버스', 0], ['3학년', '도보', 0], ['3학년', '자전거', 0], ['3학년', '버스', 1],
+];
+---
+<div class="widget grsim" data-grouprate={id} data-rows={JSON.stringify(ROWS)}>
+  <p class="widget__q">{title}</p>
+  <div class="grsim__ctl">
+    <label>묶을 열 <select data-by><option value="">(묶지 않음)</option><option value="0">학년</option><option value="1">통학</option><option value="01">학년과 통학</option></select></label>
+  </div>
+  <pre class="grsim__code" data-code></pre>
+  <div class="grsim__grid">
+    <div class="grsim__cells" data-cells aria-label="20명의 아침밥 기록. 누르면 0과 1을 바꾼다."></div>
+    <div class="table-wrap"><table data-t></table></div>
+  </div>
+  <p class="fb" data-say aria-live="polite"></p>
+</div>
+
+<style is:global>
+  .grsim__ctl { margin-bottom: 6px; font-size: 0.92rem; }
+  .grsim__code { margin: 0 0 8px; padding: 8px 10px; background: var(--code-bg, #222); color: #f3f4f6; border-radius: 6px; font-family: var(--mono, monospace); font-size: 0.84rem; white-space: pre-wrap; }
+  .grsim__grid { display: grid; grid-template-columns: minmax(240px, 1.3fr) minmax(220px, 1fr); gap: 10px; align-items: start; }
+  .grsim__cells { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 4px; }
+  .grsim__cells button { border: 2px solid var(--line); border-radius: 6px; background: #fff; padding: 4px; font-size: 0.74rem; line-height: 1.3; cursor: pointer; }
+  .grsim__cells button b { display: block; font-size: 1.1rem; }
+  .grsim__cells button.one b { color: var(--teal, #1a7f86); }
+  .grsim__cells button.zero b { color: #bbb; }
+  .grsim td, .grsim th { text-align: center; font-variant-numeric: tabular-nums; }
+  .grsim td.few { color: var(--red, #c0392b); font-weight: 700; }
+  .grsim td i { display: block; height: 6px; background: var(--teal, #1a7f86); border-radius: 2px; }
+  @media (max-width: 640px) { .grsim__grid { grid-template-columns: 1fr; } }
+</style>
+
+<script>
+  function setup(root) {
+    const $ = (s) => root.querySelector(s), R = JSON.parse(root.dataset.rows), COLS = ['학년', '통학'];
+    const COL = ['#1a7f86', '#e67e22', '#8e44ad', '#1f5fa8', '#c0392b', '#2e7d32', '#b7950b', '#6d4c41', '#d81b60'];
+    function update() {
+      const by = $('[data-by]').value, keys = by.split('').filter(Boolean).map(Number);
+      const key = (r) => keys.map((k) => r[k]).join(', ') || '전체';
+      const groups = [...new Set(R.map(key))].sort();
+      $('[data-cells]').innerHTML = R.map((r, i) => `<button type="button" data-i="${i}" class="${r[2] ? 'one' : 'zero'}" style="border-color:${COL[groups.indexOf(key(r)) % COL.length]}">${r[0]}·${r[1]}<b>${r[2]}</b></button>`).join('');
+      root.querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => { const r = R[+b.dataset.i]; r[2] = 1 - r[2]; update(); }));
+      const stats = groups.map((g) => { const v = R.filter((r) => key(r) === g).map((r) => r[2]); return { g, n: v.length, ones: v.reduce((a, b) => a + b, 0), m: v.reduce((a, b) => a + b, 0) / v.length }; });
+      $('[data-t]').innerHTML = `<thead><tr><th>${keys.map((k) => COLS[k]).join(', ') || '무리'}</th><th>mean</th><th>count</th></tr></thead><tbody>${stats.map((s, i) => `<tr><td style="color:${COL[i % COL.length]};font-weight:700">${s.g}</td><td>${s.m.toFixed(2)}<i style="width:${s.m * 100}%"></i><small>${s.ones} ÷ ${s.n}</small></td><td class="${s.n <= 2 ? 'few' : ''}">${s.n}</td></tr>`).join('')}</tbody>`;
+      $('[data-code]').textContent = keys.length ? `df.groupby(${keys.length > 1 ? `['학년', '통학']` : `'${COLS[keys[0]]}'`})['아침밥'].agg(['mean', 'count'])` : `df['아침밥'].mean()     # 1의 개수 ÷ 전체 개수`;
+      const all = stats.length === 1 ? stats[0] : null, few = stats.filter((s) => s.n <= 2);
+      $('[data-say]').textContent = all ? `0과 1을 모두 더하면 1의 개수(${all.ones})가 되고, 이것을 전체 ${all.n}명으로 나눈 평균 ${all.m.toFixed(2)}은 "아침밥을 먹은 학생의 비율(${Math.round(all.m * 100)}%)"이에요. 칸을 눌러 바꿔 보세요.`
+        : few.length ? `${few.map((s) => s.g).join(', ')}은(는) ${few.map((s) => s.n).join(', ')}명뿐이라 한 명만 바뀌어도 비율이 크게 흔들려요(빨간 수). 비율과 함께 몇 명에 대한 비율인지(count)를 꼭 함께 밝혀요.`
+        : '무리마다 평균을 구하면 무리마다의 비율이 돼요. 어느 무리의 비율이 높고 낮은지 견주어 보세요.';
+    }
+    $('[data-by]').addEventListener('change', update);
+    update();
+  }
+  document.querySelectorAll('[data-grouprate]').forEach(setup);
+</script>

@@ -45,6 +45,7 @@ const c4 = `# 품질(범주)별 가격(수치)의 중앙값
 print(dia.groupby('cut', observed=True)['price'].median())
 dia.boxplot(column='price', by='cut')
 plt.show()`;
+import ChartPickSim from '../../../components/ChartPickSim.astro';
 ---
 <Lesson day={11} period={2} goals={goals}>
   <h2 id="open">생각 열기: 막대가 붙어 있는가, 떨어져 있는가</h2>
@@ -76,7 +77,9 @@ plt.show()`;
     </Short>
   </Activity>
 
-  <h2 id="question">그래프가 던지는 질문</h2>
+  <ChartPickSim id="l11p2-chart" />
+
+<h2 id="question">그래프가 던지는 질문</h2>
   <CodeBox title="품질별 가격" code={c4} />
   <Quiz q="품질이 가장 좋은 Ideal의 가격 중앙값(1,810달러)이 가장 나쁜 Fair(3,282달러)보다 오히려 낮아요. 탐색적 분석에서 다음으로 할 일로 가장 알맞은 것은?" options={['품질 표시가 잘못되었다고 보고 지운다', '"다른 속성(예: 무게)이 품질별로 다르지 않을까?"라는 새 질문을 세우고, 품질별 무게를 그려 본다', '가격은 품질과 관계없다고 결론 내린다']} answer={1}>
     품질별 무게를 보면 Ideal에는 작은 다이아몬드가 많아요. 가격에는 무게가 크게 작용하니, 품질만 보면 거꾸로 된 것처럼 보였던 거예요. 하나의 그래프가 새 질문을 낳고, 그 질문을 따라 속성 사이의 관계를 찾는 것이 다음 소단원의 내용이에요.
