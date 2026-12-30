@@ -1,0 +1,47 @@
+---
+// 최소-최대 정규화 시뮬레이션(Ⅱ-01-2 2차시): 범위가 다른 세 속성(연습용 체력 측정: 줄넘기 횟수, 윗몸 일으키기 횟수, 제자리멀리뛰기 cm)을
+// 원래 값으로 더할 때와 정규화한 뒤 더할 때의 순위를 견준다. 입력 실수(줄넘기 1500회)를 넣으면 나머지 값이 좁은 범위에 몰리는 것도 본다.
+// 쪽의 노래 경연 예제와 다른 데이터다.
+const { id = 'norm', title = '시뮬레이션: 범위가 다른 속성을 공평하게 더하기' } = Astro.props;
+const COLS = ['줄넘기(회)', '윗몸 일으키기(회)', '멀리뛰기(cm)'];
+const ROWS = [['하나', 150, 30, 180], ['두리', 95, 48, 205], ['세찬', 120, 40, 230], ['네온', 80, 52, 215], ['다솜', 135, 35, 195]];
+---
+<div class="widget normsim" data-norm={id} data-cols={JSON.stringify(COLS)} data-rows={JSON.stringify(ROWS)}>
+  <p class="widget__q">{title}</p>
+  <div class="normsim__ctl">
+    <label><input type="radio" name={`${id}-m`} value="raw" checked data-m /> 원래 값 그대로 더하기</label>
+    <label><input type="radio" name={`${id}-m`} value="mm" data-m /> 최소-최대 정규화한 뒤 더하기</label>
+    <label><input type="checkbox" data-typo /> 입력 실수 넣기(하나의 줄넘기 150 → 1500)</label>
+  </div>
+  <div class="table-wrap"><table data-t></table></div>
+  <p class="fb" data-say aria-live="polite"></p>
+</div>
+
+<style is:global>
+  .normsim__ctl { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 8px; font-size: 0.9rem; }
+  .normsim td, .normsim th { text-align: center; font-variant-numeric: tabular-nums; }
+  .normsim td small { display: block; color: var(--text-soft); font-weight: 400; }
+  .normsim td i { display: block; height: 5px; background: var(--teal, #1a7f86); border-radius: 2px; margin-top: 2px; }
+  .normsim tr.is-top td { background: #fff3c4; }
+</style>
+
+<script>
+  function setup(root) {
+    const $ = (s) => root.querySelector(s), C = JSON.parse(root.dataset.cols), R0 = JSON.parse(root.dataset.rows);
+    function update() {
+      const mm = root.querySelector('[data-m]:checked').value === 'mm', R = R0.map((r) => r.slice()); if ($('[data-typo]').checked) R[0][1] = 1500;
+      const lo = C.map((_, j) => Math.min(...R.map((r) => r[j + 1]))), hi = C.map((_, j) => Math.max(...R.map((r) => r[j + 1])));
+      const val = (r, j) => (mm ? (r[j + 1] - lo[j]) / (hi[j] - lo[j] || 1) : r[j + 1]);
+      const sums = R.map((r) => C.reduce((a, _, j) => a + val(r, j), 0)), order = sums.map((s, i) => [s, i]).sort((a, b) => b[0] - a[0]), rank = []; order.forEach(([, i], k) => (rank[i] = k + 1));
+      const f = (x) => (mm ? x.toFixed(2) : String(Math.round(x)));
+      $('[data-t]').innerHTML = `<thead><tr><th>이름</th>${C.map((c, j) => `<th>${c}<br><small>${lo[j]}~${hi[j]}</small></th>`).join('')}<th>합계</th><th>순위</th></tr></thead><tbody>${R.map((r, i) => `<tr class="${rank[i] === 1 ? 'is-top' : ''}"><th>${r[0]}</th>${C.map((_, j) => `<td>${f(val(r, j))}${mm ? `<small>${r[j + 1]}</small><i style="width:${val(r, j) * 100}%"></i>` : ''}</td>`).join('')}<td><b>${f(sums[i])}</b></td><td>${rank[i]}위</td></tr>`).join('')}</tbody>`;
+      const top = R[order[0][1]][0];
+      $('[data-say]').textContent = !mm ? `원래 값을 그대로 더하면 수가 큰 멀리뛰기(cm)와 줄넘기가 합계를 거의 정해요. 지금 1위는 ${top}예요. 정규화로 바꿔 보세요.`
+        : $('[data-typo]').checked ? `입력 실수 1500이 줄넘기의 최댓값이 되면서 나머지 네 명의 줄넘기 값이 모두 0~0.05에 몰렸어요. 최소-최대 정규화는 최솟값·최댓값에 크게 좌우되니 이상치를 먼저 처리해요.`
+        : `정규화한 값 = (값 − 최솟값) ÷ (최댓값 − 최솟값). 세 속성이 모두 0~1이 되어 같은 무게로 더해졌고, 1위가 ${top}(으)로 정해졌어요. 같은 데이터라도 전처리에 따라 결론이 달라질 수 있어요.`;
+    }
+    root.querySelectorAll('input').forEach((i) => i.addEventListener('change', update));
+    update();
+  }
+  document.querySelectorAll('[data-norm]').forEach(setup);
+</script>

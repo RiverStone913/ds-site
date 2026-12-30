@@ -1,0 +1,66 @@
+---
+// 장바구니 → 원-핫 표 시뮬레이션(Ⅲ-03-2 1차시): 거래 목록(연습용, 편의점 6건)이 TransactionEncoder로
+// 상품마다 True/False 열이 되는 과정을 한 줄씩 본다. 열은 상품 이름 순서(가나다)로 놓인다. 맨 아래 줄은 열의 평균 = 지지도.
+// 칸을 누르면 그 거래에 상품을 넣거나 뺄 수 있다.
+const { id = 'onehot', title = '시뮬레이션: 거래 목록을 True/False 표로' } = Astro.props;
+const TX = [['컵라면', '김밥'], ['우유', '빵'], ['컵라면', '김밥', '음료'], ['빵', '우유', '음료'], ['김밥', '음료'], ['컵라면', '음료']];
+---
+<div class="widget onehotsim" data-onehot={id} data-tx={JSON.stringify(TX)}>
+  <p class="widget__q">{title}</p>
+  <pre class="onehotsim__code">te = TransactionEncoder()
+onehot = te.fit(transactions).transform(transactions)
+df = pd.DataFrame(onehot, columns=te.columns_)</pre>
+  <div class="onehotsim__btns">
+    <button type="button" class="btn" data-step>한 줄 바꾸기</button>
+    <button type="button" class="btn btn--ghost" data-all>모두 바꾸기</button>
+    <button type="button" class="btn btn--ghost" data-reset>처음으로</button>
+  </div>
+  <div class="onehotsim__grid">
+    <div><p class="onehotsim__cap">transactions (리스트의 리스트)</p><ol class="onehotsim__tx" data-list start="0"></ol></div>
+    <div><p class="onehotsim__cap">df (원-핫 인코딩) <span data-shape></span></p><div class="table-wrap"><table data-t></table></div></div>
+  </div>
+  <p class="fb" data-say aria-live="polite"></p>
+</div>
+
+<style is:global>
+  .onehotsim__code { margin: 0 0 8px; padding: 8px 10px; background: var(--code-bg, #222); color: #f3f4f6; border-radius: 6px; font-family: var(--mono, monospace); font-size: 0.82rem; white-space: pre-wrap; }
+  .onehotsim__btns { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .onehotsim__grid { display: grid; grid-template-columns: minmax(200px, 1fr) minmax(280px, 2fr); gap: 12px; align-items: start; }
+  .onehotsim__cap { margin: 0 0 4px; font-weight: 700; font-size: 0.88rem; }
+  .onehotsim__tx { margin: 0; padding-left: 26px; font-family: var(--mono, monospace); font-size: 0.82rem; }
+  .onehotsim__tx li.is-now { background: #fff3c4; font-weight: 700; }
+  .onehotsim td, .onehotsim th { text-align: center; font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+  .onehotsim td.t { color: var(--teal, #1a7f86); font-weight: 700; cursor: pointer; }
+  .onehotsim td.f { color: #bbb; cursor: pointer; }
+  .onehotsim tr.is-now td { background: #fff3c4; }
+  .onehotsim tr.mean td { border-top: 2px solid var(--line); font-weight: 700; }
+  @media (max-width: 640px) { .onehotsim__grid { grid-template-columns: 1fr; } }
+</style>
+
+<script>
+  function setup(root) {
+    const $ = (s) => root.querySelector(s), TX0 = JSON.parse(root.dataset.tx);
+    let TX, done;
+    const items = () => [...new Set(TX.flat())].sort((a, b) => a.localeCompare(b, 'ko'));
+    function draw() {
+      const I = items();
+      $('[data-list]').innerHTML = TX.map((t, i) => `<li class="${i === done - 1 ? 'is-now' : ''}">[${t.map((x) => `'${x}'`).join(', ')}]</li>`).join('');
+      const rows = TX.slice(0, done).map((t, i) => `<tr class="${i === done - 1 ? 'is-now' : ''}"><th>${i}</th>${I.map((x) => (t.includes(x) ? `<td class="t" data-r="${i}" data-x="${x}">True</td>` : `<td class="f" data-r="${i}" data-x="${x}">False</td>`)).join('')}</tr>`);
+      const mean = done === TX.length ? `<tr class="mean"><th>평균</th>${I.map((x) => `<td>${(TX.filter((t) => t.includes(x)).length / TX.length).toFixed(2)}</td>`).join('')}</tr>` : '';
+      $('[data-t]').innerHTML = `<thead><tr><th></th>${I.map((x) => `<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.join('') || `<tr><td colspan="${I.length + 1}">(아직 비어 있음)</td></tr>`}${mean}</tbody>`;
+      $('[data-shape]').textContent = `(${done}행 × ${I.length}열)`;
+      root.querySelectorAll('td[data-r]').forEach((td) => td.addEventListener('click', () => {
+        const t = TX[+td.dataset.r], x = td.dataset.x; if (t.includes(x)) { if (t.length > 1) t.splice(t.indexOf(x), 1); } else t.push(x); draw();
+        $('[data-say]').textContent = '거래를 바꿨어요. 그 상품 열의 평균(지지도)이 함께 바뀌어요.';
+      }));
+      if (done === 0) $('[data-say]').textContent = '거래마다 산 상품의 수가 달라서 그대로는 표가 되지 않아요. "한 줄 바꾸기"를 눌러 보세요.';
+      else if (done < TX.length) { const t = TX[done - 1]; $('[data-say]').textContent = `${done - 1}번 거래 [${t.join(', ')}] → 산 상품 열은 True, 나머지 열은 False. 열은 모든 거래에 나온 상품 ${I.length}가지예요.`; }
+      else $('[data-say]').textContent = `모두 바꿨어요. True를 1, False를 0으로 보면 열의 평균이 그 상품이 들어 있는 거래의 비율, 곧 지지도예요. 칸을 눌러 거래를 바꿔 보세요.`;
+    }
+    $('[data-step]').addEventListener('click', () => { if (done < TX.length) done++; draw(); });
+    $('[data-all]').addEventListener('click', () => { done = TX.length; draw(); });
+    $('[data-reset]').addEventListener('click', () => { TX = TX0.map((t) => t.slice()); done = 0; draw(); });
+    TX = TX0.map((t) => t.slice()); done = 0; draw();
+  }
+  document.querySelectorAll('[data-onehot]').forEach(setup);
+</script>

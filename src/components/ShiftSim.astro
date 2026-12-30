@@ -1,0 +1,55 @@
+---
+// shift 시뮬레이션(Ⅳ-02-1 3차시): 연도별 값(연습용, 학교 도서관 연간 대출 권수) 열에 shift(n)을 하면 값이 n칸 내려가
+// "지난해 값" 열이 생기고 맨 위가 빈칸(NaN)이 된다. dropna()로 빈칸이 있는 행을 지우면 학습에 쓸 표가 된다. 쪽의 물가 데이터와 다르다.
+const { id = 'shift', title = '시뮬레이션: shift로 "지난해 값" 열 만들기' } = Astro.props;
+const DATA = [[2018, 4120], [2019, 4380], [2020, 3150], [2021, 3600], [2022, 4050], [2023, 4410], [2024, 4690], [2025, 4870]];
+---
+<div class="widget shiftsim" data-shift={id} data-data={JSON.stringify(DATA)}>
+  <p class="widget__q">{title}</p>
+  <div class="shiftsim__ctl">
+    <label>shift( <select data-n><option value="1" selected>1</option><option value="2">2</option><option value="-1">-1</option></select> )</label>
+    <button type="button" class="btn" data-go>열 만들기</button>
+    <button type="button" class="btn btn--ghost" data-drop>dropna()</button>
+    <button type="button" class="btn btn--ghost" data-reset>처음으로</button>
+  </div>
+  <pre class="shiftsim__code" data-code></pre>
+  <div class="table-wrap"><table data-t></table></div>
+  <p class="fb" data-say aria-live="polite"></p>
+</div>
+
+<style is:global>
+  .shiftsim__ctl { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin-bottom: 8px; font-size: 0.9rem; }
+  .shiftsim__code { margin: 0 0 8px; padding: 8px 10px; background: var(--code-bg, #222); color: #f3f4f6; border-radius: 6px; font-family: var(--mono, monospace); font-size: 0.84rem; white-space: pre-wrap; }
+  .shiftsim td, .shiftsim th { text-align: center; font-variant-numeric: tabular-nums; }
+  .shiftsim td.nan { color: var(--red, #c0392b); font-style: italic; }
+  .shiftsim td.new { background: #e6f5f3; transition: background 0.4s; }
+  .shiftsim tr.gone td { text-decoration: line-through; color: #bbb; }
+  .shiftsim td small { color: var(--text-soft); }
+</style>
+
+<script>
+  function setup(root) {
+    const $ = (s) => root.querySelector(s), D = JSON.parse(root.dataset.data);
+    let made = false, dropped = false, n = 1;
+    const name = () => (n === 1 ? '지난해' : n === 2 ? '재작년' : '다음해');
+    function draw() {
+      const col = D.map((_, i) => { const j = i - n; return j >= 0 && j < D.length ? D[j][1] : null; });
+      $('[data-code]').textContent = !made ? "t['대출']        # 연도별 대출 권수" : `t['${name()}'] = t['대출'].shift(${n})` + (dropped ? `\ndata = t.dropna()   # 빈칸이 있는 행 지우기` : '');
+      $('[data-t]').innerHTML = `<thead><tr><th>연도</th><th>대출</th>${made ? `<th>${name()}</th>` : ''}</tr></thead><tbody>${D.map(([y, v], i) => {
+        const nan = made && col[i] == null, gone = dropped && nan;
+        return `<tr class="${gone ? 'gone' : ''}"><td>${y}</td><td>${v.toLocaleString('ko-KR')}</td>${made ? (nan ? '<td class="nan">NaN</td>' : `<td class="new">${col[i].toLocaleString('ko-KR')} <small>(${D[i - n][0]}년 값)</small></td>`) : ''}</tr>`;
+      }).join('')}</tbody>`;
+      const k = Math.abs(n), left = D.length - k;
+      $('[data-say]').textContent = !made ? '"열 만들기"를 누르면 대출 열의 값이 아래로 한 칸 밀린 새 열이 생겨요.'
+        : !dropped ? (n > 0 ? `값이 ${n}칸 아래로 내려가서, 각 행에 ${n === 1 ? '지난해' : `${n}년 전`} 값이 놓였어요. 맨 위 ${k}행은 그보다 앞선 값이 없어서 NaN이에요. 이제 "${name()} 값으로 올해 값을 예측"하는 모델을 만들 수 있어요.`
+          : 'shift(-1)은 값을 위로 올려서 "다음해 값"을 놓아요. 맨 아래 행이 NaN이 돼요. 예측에 쓰면 미래 값을 미리 보는 셈이라 조심해요.')
+        : `dropna()로 NaN이 있는 ${k}행을 지웠어요. ${D.length}행 가운데 ${left}행이 학습에 쓰여요. shift를 크게 할수록 잃는 행이 많아져요.`;
+    }
+    $('[data-go]').addEventListener('click', () => { n = +$('[data-n]').value; made = true; dropped = false; draw(); });
+    $('[data-drop]').addEventListener('click', () => { if (made) dropped = true; draw(); });
+    $('[data-n]').addEventListener('change', () => { if (made) { n = +$('[data-n]').value; dropped = false; draw(); } });
+    $('[data-reset]').addEventListener('click', () => { made = dropped = false; n = 1; $('[data-n]').value = '1'; draw(); });
+    draw();
+  }
+  document.querySelectorAll('[data-shift]').forEach(setup);
+</script>

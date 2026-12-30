@@ -1,0 +1,63 @@
+---
+// 상자 그림과 IQR 시뮬레이션(Ⅱ-01-2 2차시): 점을 끌어 값을 바꾸면 사분위수·IQR·울타리(Q1 − 1.5 × IQR, Q3 + 1.5 × IQR)가
+// 다시 계산되고, 울타리 밖의 점이 이상치로 표시된다. 데이터는 연습용(15명의 하루 수면 시간, 시간)으로 쪽의 매점 데이터와 다르다.
+// 사분위수는 판다스 quantile 의 기본 방법(선형 보간)과 같다.
+const { id = 'box', title = '시뮬레이션: 상자 그림과 이상치' } = Astro.props;
+const DATA = [6.5, 7, 7.5, 5.5, 8, 6, 7, 6.5, 7.5, 8.5, 6, 7, 6.5, 9, 7];
+---
+<div class="widget boxsim" data-box={id} data-data={JSON.stringify(DATA)}>
+  <p class="widget__q">{title}</p>
+  <p class="boxsim__hint">점을 왼쪽·오른쪽으로 끌어 값을 바꿔 보세요. 한 명의 값을 아주 크게(예: 15시간, 입력 실수) 만들어 보세요.</p>
+  <canvas width="640" height="190" data-cv aria-label="수면 시간 점과 상자 그림. 점을 끌어 값을 바꾼다."></canvas>
+  <div class="table-wrap"><table><tbody>
+    <tr><th>제1 사분위수 Q1</th><td data-q1></td><th>중앙값</th><td data-q2></td><th>제3 사분위수 Q3</th><td data-q3></td></tr>
+    <tr><th>IQR = Q3 − Q1</th><td data-iqr></td><th>아래 울타리</th><td data-lo></td><th>위 울타리</th><td data-hi></td></tr>
+    <tr><th>평균</th><td data-mean></td><th>이상치</th><td data-out colspan="3"></td></tr>
+  </tbody></table></div>
+  <button type="button" class="btn btn--ghost" data-reset>처음으로</button>
+  <p class="fb" data-say aria-live="polite"></p>
+</div>
+
+<style is:global>
+  .boxsim__hint { margin: 0 0 6px; font-size: 0.9rem; color: var(--text-soft); }
+  .boxsim canvas { width: 100%; height: auto; display: block; background: #fff; border: 1px solid var(--line); border-radius: 6px; margin-bottom: 8px; touch-action: none; cursor: ew-resize; }
+  .boxsim td { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+</style>
+
+<script>
+  function setup(root) {
+    const $ = (s) => root.querySelector(s), cv = $('[data-cv]'), g = cv.getContext('2d'), W = cv.width, H = cv.height, D0 = JSON.parse(root.dataset.data);
+    let D = D0.slice(), drag = -1;
+    const MIN = 0, MAX = 16, X = (v) => 30 + ((v - MIN) / (MAX - MIN)) * (W - 50), inv = (x) => MIN + ((x - 30) / (W - 50)) * (MAX - MIN);
+    const q = (s, p) => { const i = (s.length - 1) * p, lo = Math.floor(i), hi = Math.ceil(i); return s[lo] + (s[hi] - s[lo]) * (i - lo); };
+    // 같은 값의 점은 위로 쌓아 그린다
+    function layout() { const seen = {}; return D.map((v) => { const k = v.toFixed(1); seen[k] = (seen[k] || 0) + 1; return 130 - (seen[k] - 1) * 12; }); }
+    function update() {
+      const s = D.slice().sort((a, b) => a - b), q1 = q(s, 0.25), q2 = q(s, 0.5), q3 = q(s, 0.75), iqr = q3 - q1, lo = q1 - 1.5 * iqr, hi = q3 + 1.5 * iqr;
+      const out = D.map((v, i) => [v, i]).filter(([v]) => v < lo || v > hi), inner = s.filter((v) => v >= lo && v <= hi), mean = D.reduce((a, b) => a + b, 0) / D.length;
+      g.clearRect(0, 0, W, H); g.font = '11px sans-serif';
+      for (let v = 0; v <= 16; v += 2) { g.strokeStyle = '#eee'; g.beginPath(); g.moveTo(X(v), 10); g.lineTo(X(v), 150); g.stroke(); g.fillStyle = '#666'; g.fillText(v + '시간', X(v) - 14, H - 8); }
+      g.strokeStyle = '#c0392b'; g.setLineDash([4, 3]); [lo, hi].forEach((v) => { g.beginPath(); g.moveTo(X(v), 10); g.lineTo(X(v), 150); g.stroke(); }); g.setLineDash([]);
+      g.fillStyle = '#c0392b'; g.fillText('울타리', X(hi) + 3, 20);
+      const by = 30, bh = 30;
+      g.strokeStyle = '#1f5fa8'; g.lineWidth = 2; g.strokeRect(X(q1), by, X(q3) - X(q1), bh);
+      g.beginPath(); g.moveTo(X(q2), by); g.lineTo(X(q2), by + bh); g.moveTo(X(inner[0]), by + bh / 2); g.lineTo(X(q1), by + bh / 2); g.moveTo(X(q3), by + bh / 2); g.lineTo(X(inner[inner.length - 1]), by + bh / 2); g.stroke(); g.lineWidth = 1;
+      g.fillStyle = '#e67e22'; g.beginPath(); g.moveTo(X(mean), by - 8); g.lineTo(X(mean) - 5, by - 16); g.lineTo(X(mean) + 5, by - 16); g.fill(); g.fillText('평균', X(mean) - 10, by - 18);
+      const ys = layout();
+      D.forEach((v, i) => { const o = v < lo || v > hi; g.fillStyle = o ? '#c0392b' : '#1a7f86'; g.beginPath(); g.arc(X(v), ys[i], o ? 7 : 5, 0, 7); g.fill(); });
+      const f = (x) => (Math.round(x * 100) / 100).toString();
+      $('[data-q1]').textContent = f(q1); $('[data-q2]').textContent = f(q2); $('[data-q3]').textContent = f(q3);
+      $('[data-iqr]').textContent = f(iqr); $('[data-lo]').textContent = f(lo); $('[data-hi]').textContent = f(hi); $('[data-mean]').textContent = f(mean);
+      $('[data-out]').textContent = out.length ? out.map(([v]) => f(v)).join(', ') : '없음';
+      $('[data-say]').textContent = out.length ? `울타리 밖의 ${out.map(([v]) => f(v)).join(', ')}이(가) 이상치예요. 중앙값과 상자는 거의 그대로인데 평균은 ${f(mean)}로 끌려갔어요. 이상치를 찾은 뒤에는 입력 실수인지, 정말 특별한 값인지 따져 보고 처리해요.`
+        : '상자는 가운데 50%의 값이 있는 곳이에요. 상자 길이(IQR)의 1.5배만큼 상자 밖으로 울타리를 치고, 그 밖의 값을 이상치로 봐요.';
+    }
+    const px = (e) => { const r = cv.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * W, ((e.clientY - r.top) / r.height) * H]; };
+    cv.addEventListener('pointerdown', (e) => { const [x, y] = px(e), ys = layout(); let best = -1, bd = 14; D.forEach((v, i) => { const d = Math.hypot(X(v) - x, ys[i] - y); if (d < bd) { bd = d; best = i; } }); drag = best; if (drag >= 0) cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener('pointermove', (e) => { if (drag < 0) return; const [x] = px(e); D[drag] = Math.max(0, Math.min(16, Math.round(inv(x) * 2) / 2)); update(); });
+    cv.addEventListener('pointerup', () => (drag = -1));
+    $('[data-reset]').addEventListener('click', () => { D = D0.slice(); update(); });
+    update();
+  }
+  document.querySelectorAll('[data-box]').forEach(setup);
+</script>

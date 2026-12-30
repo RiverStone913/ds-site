@@ -129,6 +129,7 @@ for feat in ['연도', '지난해지수']:
     m = LinearRegression().fit(vtrain[[feat]], vtrain['총지수'])
     p = m.predict(vtest[[feat]])
     print(feat, p.round(1), ' MAE', round(mean_absolute_error(vtest['총지수'], p), 2))`;
+import ShiftSim from '../../../components/ShiftSim.astro';
 ---
 <Lesson day={21} period={3} goals={goals}>
   <h2 id="open">생각 열기</h2>
@@ -146,7 +147,9 @@ for feat in ['연도', '지난해지수']:
     </Quiz>
   </Activity>
 
-  <h2 id="compare">2. 두 모델 견주기</h2>
+  <ShiftSim id="l21p3-shift" />
+
+<h2 id="compare">2. 두 모델 견주기</h2>
   <Activity title="시간 순서대로 나누어 평가하기" time="약 15분" kind="실습">
     <Callout type="warn" title="시간 데이터는 무작위로 섞어 나누지 않아요">
       <p>미래를 예측하는 모델은 과거로 학습하고 그 뒤의 기간으로 시험해야 해요. 무작위로 섞으면 2024년 값을 보고 2023년을 맞히는 꼴이 되어 성능이 부풀려져요.</p>

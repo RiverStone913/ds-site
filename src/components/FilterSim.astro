@@ -1,0 +1,81 @@
+---
+// 조건으로 행 고르기 시뮬레이션(데이터 과학 시작-2, 소생 Ⅲ-01-2 2차시 함께 씀).
+// 열·비교·값을 고르면 df[조건]에 맞는 행이 표에서 바로 강조되고, 조건 두 개를 & (그리고) | (또는)로 잇는다.
+// 데이터는 연습용(우산 대여소 12일 기록)으로, 두 쪽의 예제·문제와 다른 데이터다.
+const { id = 'filter', title = '시뮬레이션: 조건으로 행 고르기 df[조건]' } = Astro.props;
+const COLS = ['날짜', '요일', '날씨', '기온', '강수량', '대여']; // 수: 기온(℃), 강수량(mm), 대여(개)
+const ROWS = [
+  ['6/1', '월', '맑음', 24, 0, 3], ['6/2', '화', '비', 19, 12, 41], ['6/3', '수', '흐림', 21, 0, 9], ['6/4', '목', '비', 18, 25, 57],
+  ['6/5', '금', '맑음', 26, 0, 2], ['6/8', '월', '비', 20, 4, 22], ['6/9', '화', '흐림', 22, 1, 14], ['6/10', '수', '맑음', 27, 0, 1],
+  ['6/11', '목', '비', 17, 33, 63], ['6/12', '금', '흐림', 23, 0, 7], ['6/15', '월', '비', 21, 8, 35], ['6/16', '화', '맑음', 28, 0, 4],
+];
+---
+<div class="widget filtersim" data-filter={id} data-cols={JSON.stringify(COLS)} data-rows={JSON.stringify(ROWS)}>
+  <p class="widget__q">{title}</p>
+  <div class="filtersim__conds">
+    <div class="filtersim__cond" data-cond="0">
+      <select data-col></select> <select data-op></select> <span data-valbox></span>
+    </div>
+    <div class="filtersim__join">
+      <select data-join><option value="">(조건 하나만)</option><option value="&">&amp; 그리고</option><option value="|">| 또는</option></select>
+    </div>
+    <div class="filtersim__cond" data-cond="1" hidden>
+      <select data-col></select> <select data-op></select> <span data-valbox></span>
+    </div>
+  </div>
+  <pre class="filtersim__code" data-code></pre>
+  <div class="table-wrap"><table data-t></table></div>
+  <p class="fb" data-say aria-live="polite"></p>
+</div>
+
+<style is:global>
+  .filtersim__conds { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin-bottom: 8px; font-size: 0.9rem; }
+  .filtersim__cond { display: flex; gap: 4px; align-items: center; }
+  .filtersim__cond input { width: 70px; }
+  .filtersim__code { margin: 0 0 8px; padding: 8px 10px; background: var(--code-bg, #222); color: #f3f4f6; border-radius: 6px; font-family: var(--mono, monospace); font-size: 0.85rem; white-space: pre-wrap; }
+  .filtersim td, .filtersim th { text-align: center; font-variant-numeric: tabular-nums; }
+  .filtersim tr.is-hit td { background: #e6f5f3; font-weight: 700; }
+  .filtersim tr.is-miss td { color: #bbb; }
+  .filtersim td.is-col, .filtersim th.is-col { outline: 2px solid var(--teal, #1a7f86); outline-offset: -2px; }
+</style>
+
+<script>
+  function setup(root) {
+    const $ = (s) => root.querySelector(s), C = JSON.parse(root.dataset.cols), R = JSON.parse(root.dataset.rows);
+    const NUM = C.map((_, j) => typeof R[0][j] === 'number');
+    const conds = [...root.querySelectorAll('[data-cond]')];
+    const START = [[3, '>=', '22'], [1, '==', '월']];
+    conds.forEach((el, k) => {
+      const cs = el.querySelector('[data-col]'); C.forEach((c, j) => j && cs.append(new Option(c, String(j)))); cs.value = String(START[k][0]);
+      const build = (keep) => {
+        const j = +cs.value, op = el.querySelector('[data-op]'), box = el.querySelector('[data-valbox]'), old = keep ? op.value : null;
+        op.innerHTML = ''; (NUM[j] ? ['>', '>=', '<', '<=', '==', '!='] : ['==', '!=']).forEach((o) => op.append(new Option(o, o)));
+        if (old && [...op.options].some((o) => o.value === old)) op.value = old; else if (!keep) op.value = [...op.options].some((o) => o.value === START[k][1]) && j === START[k][0] ? START[k][1] : op.options[0].value;
+        if (NUM[j]) box.innerHTML = `<input type="number" data-val value="${j === START[k][0] ? START[k][2] : Math.round(R.reduce((a, r) => a + r[j], 0) / R.length)}" />`;
+        else { const vs = [...new Set(R.map((r) => r[j]))]; box.innerHTML = `<select data-val>${vs.map((v) => `<option${j === START[k][0] && v === START[k][2] ? ' selected' : ''}>${v}</option>`).join('')}</select>`; }
+        box.querySelector('[data-val]').addEventListener('input', update); box.querySelector('[data-val]').addEventListener('change', update);
+      };
+      cs.addEventListener('change', () => { build(false); update(); }); el.querySelector('[data-op]').addEventListener('change', update); build(false);
+    });
+    function read(el) {
+      const j = +el.querySelector('[data-col]').value, op = el.querySelector('[data-op]').value, raw = el.querySelector('[data-val]').value;
+      const v = NUM[j] ? +raw : raw, lit = NUM[j] ? String(+raw) : `'${raw}'`;
+      const f = (r) => { const x = r[j]; return op === '>' ? x > v : op === '>=' ? x >= v : op === '<' ? x < v : op === '<=' ? x <= v : op === '==' ? x === v : x !== v; };
+      return { j, f, txt: `df['${C[j]}'] ${op} ${lit}` };
+    }
+    function update() {
+      const join = $('[data-join]').value; conds[1].hidden = !join;
+      const a = read(conds[0]), b = join ? read(conds[1]) : null;
+      const hit = R.map((r) => (b ? (join === '&' ? a.f(r) && b.f(r) : a.f(r) || b.f(r)) : a.f(r)));
+      const cols = new Set([a.j, b && b.j]);
+      $('[data-code]').textContent = b ? `df[(${a.txt}) ${join} (${b.txt})]` : `df[${a.txt}]`;
+      $('[data-t]').innerHTML = `<thead><tr><th></th>${C.map((c, j) => `<th class="${cols.has(j) ? 'is-col' : ''}">${c}</th>`).join('')}</tr></thead><tbody>${R.map((r, i) => `<tr class="${hit[i] ? 'is-hit' : 'is-miss'}"><td>${i}</td>${r.map((v, j) => `<td class="${cols.has(j) ? 'is-col' : ''}">${v}</td>`).join('')}</tr>`).join('')}</tbody>`;
+      const n = hit.filter(Boolean).length, rent = R.filter((_, i) => hit[i]).map((r) => r[5]), m = rent.length ? (rent.reduce((x, y) => x + y, 0) / rent.length).toFixed(1) : '-';
+      $('[data-say]').textContent = n === 0 ? '조건에 맞는 행이 하나도 없어요. 결과는 빈 표가 돼요.'
+        : `${R.length}행 가운데 ${n}행이 남았어요(남은 행의 대여 평균 ${m}개). 조건은 행마다 참·거짓을 정하고, 참인 행만 남겨요.` + (b ? ` 조건을 두 개 이을 때는 조건마다 괄호로 감싸요. ${join === '&' ? '&는 둘 다 참인 행만 남겨서 행이 줄어요.' : '|는 하나라도 참인 행을 남겨서 행이 늘어요.'}` : '');
+    }
+    $('[data-join]').addEventListener('change', update);
+    update();
+  }
+  document.querySelectorAll('[data-filter]').forEach(setup);
+</script>

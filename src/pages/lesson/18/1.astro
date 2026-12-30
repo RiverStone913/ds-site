@@ -38,6 +38,7 @@ freq.sort_values('support', ascending=False)`;
 
 const c4 = `rules = «association_rules»(freq, metric=«'confidence'|"confidence"», min_threshold=«0.5»)
 rules[['antecedents', 'consequents', 'support', 'confidence', 'lift']].round(3)`;
+import OnehotSim from '../../../components/OnehotSim.astro';
 ---
 <Lesson day={18} period={1} goals={goals}>
   <h2 id="open">문제 정하기: 매점에서 무엇을 함께 진열할까?</h2>
@@ -60,7 +61,9 @@ rules[['antecedents', 'consequents', 'support', 'confidence', 'lift']].round(3)`
     </Short>
   </Activity>
 
-  <h2 id="rules">빈발 항목 집합과 연관 규칙</h2>
+  <OnehotSim id="l18p1-onehot" />
+
+<h2 id="rules">빈발 항목 집합과 연관 규칙</h2>
   <Activity title="apriori와 association_rules" time="약 20분" kind="실습">
     <CodeBox blanks title="빈발 항목 집합(최소 지지도 0.1)" code={c3} />
     <Short q="빈발 항목 집합은 모두 몇 개인가요?" answer="13" hints={['출력 표의 행 수를 세요. len(freq)로도 알 수 있어요.']}>

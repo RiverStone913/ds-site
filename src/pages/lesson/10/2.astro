@@ -56,6 +56,8 @@ plt.figure(figsize=(12, 5))
 plt.subplot(1, 2, 1); scores.boxplot(); plt.title('정규화 전')
 plt.subplot(1, 2, 2); norm.boxplot();   plt.title('정규화 후')
 plt.show()`;
+import BoxSim from '../../../components/BoxSim.astro';
+import NormSim from '../../../components/NormSim.astro';
 ---
 <Lesson day={10} period={2} goals={goals}>
   <h2 id="open">생각 열기: 평균 연봉 1등 학과의 비밀</h2>
@@ -82,7 +84,9 @@ plt.show()`;
   <CodeBox title="480만 처리하기" code={c3} />
   <Memo id="d10p2-outlier" label="480을 지우는 것, 이온 음료 중앙값으로 바꾸는 것, 그대로 두는 것은 각각 분석에 어떤 영향을 줄까요? 하나를 골라 까닭을 적어 보세요." rows={3} />
 
-  <h2 id="norm">정규화</h2>
+  <BoxSim id="l10p2-box" />
+
+<h2 id="norm">정규화</h2>
   <p>속성마다 값의 범위나 단위가 다르면, 큰 수를 쓰는 속성이 결과를 좌우해요. 그래서 범위를 비슷하게 맞추는데, 이를 <strong>정규화</strong>라고 해요. 가장 흔한 방법은 <strong>최소-최대 정규화(Min-Max Scaling)</strong>로, 각 속성에서 가장 작은 값을 0, 가장 큰 값을 1로 바꾸어 모든 값을 0~1 사이로 옮겨요.</p>
   <p class="formula">정규화한 값 = (값 − 최솟값) ÷ (최댓값 − 최솟값)</p>
   <p>노래 경연에서 심사 위원 네 명이 서로 다른 방식으로 점수를 줬어요.</p>
@@ -116,7 +120,9 @@ plt.show()`;
     <p>최소-최대 정규화는 최솟값과 최댓값에 크게 좌우돼요. 이상치가 있으면 나머지 값들이 좁은 범위에 몰려요. 그래서 이상치를 먼저 처리하고 정규화해요. 평균 0, 표준 편차 1로 맞추는 <strong>표준화</strong>라는 방법도 있어요.</p>
   </Callout>
 
-  <h2 id="challenge">도전 문제</h2>
+  <NormSim id="l10p2-norm" />
+
+<h2 id="challenge">도전 문제</h2>
   <Memo id="d10p2-challenge" label="도전. 심사 A가 일부러 점수를 넓게(60~98) 주는 사람이고, 심사 B는 좁게(6~10) 주는 사람이라면, 정규화 뒤에는 오히려 B의 작은 차이가 크게 부풀려져요. 이 경연에 가장 공정한 순위 방법을 제안하고 까닭을 적어 보세요." rows={4} />
 
   <h2 id="wrap">정리</h2>

@@ -42,6 +42,7 @@ const c4 = `# 한 칸(열) 꺼내기와 간단한 계산
 print(df['판매량'].«mean»())            # 판매량의 평균
 print(df['상품'].«value_counts»())      # 상품마다 몇 줄인지
 print(df[df['상품'] == «'아이스크림'|"아이스크림"»].head())   # 조건으로 줄 고르기`;
+import FilterSim from '../../../components/FilterSim.astro';
 ---
 <Lesson day={2} period={1} goals={goals}>
   <h2 id="open">생각 열기: 리스트로는 부족할 때</h2>
@@ -93,7 +94,9 @@ print(df[df['상품'] == «'아이스크림'|"아이스크림"»].head())   # �
 결과(평균):
 전체 아이스크림 평균(약 23.6)과 견주어 알게 된 것: `} />
 
-  <h2 id="wrap">정리</h2>
+  <FilterSim id="l02p1-filter" />
+
+<h2 id="wrap">정리</h2>
   <Fill q="빈칸을 채워 오늘 배운 것을 정리해 보세요.">
     <p>판다스는 표 데이터를 <Blank answer="데이터프레임|DataFrame" label="첫째 빈칸" hint="행과 열이 있는 판다스의 표예요." />으로 다뤄요. CSV 파일은 <code>pd.<Blank answer="read_csv" label="둘째 빈칸" hint="'CSV를 읽는다'는 뜻의 함수 이름이에요." auto={false} />()</code>로 불러와요. 칸마다 빈 값이 아닌 개수와 자료형은 <code>df.<Blank answer="info" label="셋째 빈칸" hint="정보(information)의 앞 글자예요." auto={false} />()</code>로, 평균·최댓값 같은 요약 통계는 <code>df.<Blank answer="describe" label="넷째 빈칸" hint="'묘사하다, 설명하다'라는 뜻의 영어 낱말이에요." auto={false} />()</code>로 봐요.</p>
   </Fill>
