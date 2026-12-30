@@ -15,6 +15,7 @@ const goals = [
   '데이터 기반 의사 결정 과정(문제 이해 → 데이터 수집 및 전처리 → 데이터 분석 → 의사 결정)을 차례대로 말할 수 있다.',
   '주어진 문제 상황에 데이터 기반 의사 결정 과정을 적용할 수 있다.',
 ];
+import WeightSim from '../../../components/WeightSim.astro';
 ---
 <Lesson day={4} period={1} goals={goals}>
   <h2 id="open">생각 열기: 어디에 카페를 낼까?</h2>
@@ -92,7 +93,9 @@ const goals = [
 이 계획을 데이터 기반 의사 결정 과정 네 단계에 맞추어 보면: `} />
   </Activity>
 
-  <h2 id="challenge">도전 문제</h2>
+  <WeightSim id="l04p1-weight" />
+
+<h2 id="challenge">도전 문제</h2>
   <Memo id="d04p1-challenge" label="도전. 공공 분야(교통, 환경, 복지 등)에서 데이터로 결정을 내린 사례를 하나 찾아, 네 단계로 나누어 적어 보세요. 찾은 곳(기사 제목이나 누리집)도 적어요." rows={6} placeholder={`사례:
 문제 이해:
 데이터 수집 및 전처리:

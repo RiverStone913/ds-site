@@ -1,0 +1,58 @@
+---
+// 기준과 가중치 시뮬레이션(Ⅰ-01-2 생각 열기 "어디에 카페를 낼까?"와 이어짐): 후보 4곳의 데이터(연습용)를
+// 기준마다 0~1로 바꾼 뒤(좋은 쪽이 1) 가중치를 곱해 더한 점수로 순위를 매긴다. 가중치를 바꾸면 순위가 바뀐다.
+const { id = 'weight', title = '시뮬레이션: 무엇을 더 중요하게 볼까? 가중치와 순위' } = Astro.props;
+const CRIT = [
+  ['하루 유동 인구(명)', 1], ['월세(만 원)', -1], ['200m 안 카페 수(곳)', -1], ['학교까지 걸어서(분)', -1],
+];
+const CAND = [
+  ['역 앞 상가', [5200, 320, 9, 12]],
+  ['학교 정문', [2100, 150, 2, 1]],
+  ['공원 옆', [2800, 180, 3, 8]],
+  ['새 아파트 단지', [3600, 240, 1, 15]],
+];
+---
+<div class="widget weightsim" data-weight={id} data-crit={JSON.stringify(CRIT)} data-cand={JSON.stringify(CAND)}>
+  <p class="widget__q">{title}</p>
+  <div class="table-wrap"><table data-raw></table></div>
+  <div class="weightsim__sl" data-sl></div>
+  <div class="weightsim__bars" data-bars></div>
+  <p class="fb" data-say aria-live="polite"></p>
+</div>
+
+<style is:global>
+  .weightsim td, .weightsim th { text-align: center; font-variant-numeric: tabular-nums; }
+  .weightsim__sl { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 4px 14px; margin: 8px 0; font-size: 0.9rem; }
+  .weightsim__sl input { width: 110px; vertical-align: middle; }
+  .weightsim__bars { display: grid; gap: 4px; font-size: 0.88rem; }
+  .weightsim__bar { display: grid; grid-template-columns: 30px 110px 1fr 48px; gap: 6px; align-items: center; }
+  .weightsim__bar span { display: flex; height: 16px; border-radius: 3px; overflow: hidden; background: #f1f1f1; }
+  .weightsim__bar span i { display: block; height: 100%; }
+  .weightsim__bar em { font-style: normal; text-align: right; font-weight: 700; }
+</style>
+
+<script>
+  function setup(root) {
+    const $ = (s) => root.querySelector(s), C = JSON.parse(root.dataset.crit), K = JSON.parse(root.dataset.cand);
+    const COL = ['#1a7f86', '#e67e22', '#8e44ad', '#1f5fa8'], START = [3, 2, 1, 1];
+    $('[data-raw]').innerHTML = `<thead><tr><th>후보</th>${C.map(([n, d]) => `<th>${n}<br><small>${d > 0 ? '많을수록 좋음' : '적을수록 좋음'}</small></th>`).join('')}</tr></thead><tbody>${K.map(([n, v]) => `<tr><th>${n}</th>${v.map((x) => `<td>${x.toLocaleString('ko-KR')}</td>`).join('')}</tr>`).join('')}</tbody>`;
+    $('[data-sl]').innerHTML = C.map(([n], j) => `<label><span style="color:${COL[j]}">■</span> ${n} <input type="range" min="0" max="5" value="${START[j]}" data-w="${j}" /> <b>${START[j]}</b></label>`).join('');
+    // 0~1로 바꾸기: (값 − 최소) ÷ (최대 − 최소), 적을수록 좋은 기준은 1에서 뺀다.
+    const norm = C.map(([, d], j) => { const col = K.map((k) => k[1][j]), lo = Math.min(...col), hi = Math.max(...col); return K.map((k) => { const t = (k[1][j] - lo) / (hi - lo || 1); return d > 0 ? t : 1 - t; }); });
+    let prevTop = null;
+    function update() {
+      const w = C.map((_, j) => +root.querySelector(`[data-w="${j}"]`).value);
+      root.querySelectorAll('[data-w]').forEach((i) => (i.nextElementSibling.textContent = i.value));
+      const sw = w.reduce((a, b) => a + b, 0) || 1;
+      const sc = K.map((k, i) => ({ name: k[0], parts: C.map((_, j) => (norm[j][i] * w[j]) / sw), i })).map((x) => ({ ...x, s: x.parts.reduce((a, b) => a + b, 0) })).sort((a, b) => b.s - a.s);
+      $('[data-bars]').innerHTML = sc.map((x, r) => `<div class="weightsim__bar"><b>${r + 1}위</b><span style="background:none;display:block">${x.name}</span><span>${x.parts.map((p, j) => `<i style="width:${p * 100}%;background:${COL[j]}"></i>`).join('')}</span><em>${(x.s * 100).toFixed(0)}점</em></div>`).join('');
+      const top = sc[0].name, big = C[w.indexOf(Math.max(...w))][0];
+      $('[data-say]').textContent = sw === 0 || w.every((x) => x === 0) ? '가중치가 모두 0이면 점수를 매길 수 없어요.'
+        : (prevTop && prevTop !== top ? `1위가 ${prevTop}에서 ${top}(으)로 바뀌었어요. ` : '') + `가중치가 가장 큰 기준은 "${big}"이고, 지금 1위는 ${top}이에요. 막대의 색 조각은 기준마다 얻은 점수예요. 같은 데이터라도 무엇을 중요하게 보느냐(가중치)에 따라 결정이 달라져요. 그래서 기준과 가중치를 먼저 정하고 까닭을 밝혀요.`;
+      prevTop = top;
+    }
+    root.querySelectorAll('[data-w]').forEach((i) => i.addEventListener('input', update));
+    update();
+  }
+  document.querySelectorAll('[data-weight]').forEach(setup);
+</script>

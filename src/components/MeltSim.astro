@@ -1,0 +1,55 @@
+---
+// 표 모양 바꾸기(melt) 시뮬레이션(Ⅳ-02-1 2차시): 가로로 긴 표(연습용, 반별 월별 대출 권수)를
+// 한 칸씩 세로로 긴 표로 옮긴다. 값은 그대로이고 놓인 모양만 바뀐다. 행 수 = 반 수 × 월 수.
+const { id = 'melt', title = '시뮬레이션: 가로로 긴 표를 세로로 긴 표로(melt)' } = Astro.props;
+const WIDE = { cols: ['3월', '4월', '5월'], rows: [['1반', 42, 38, 51], ['2반', 35, 47, 40], ['3반', 28, 33, 45]] };
+---
+<div class="widget meltsim" data-melt={id} data-wide={JSON.stringify(WIDE)}>
+  <p class="widget__q">{title}</p>
+  <pre class="meltsim__code">long = books.melt(id_vars='반', var_name='월', value_name='권수')</pre>
+  <div class="meltsim__btns">
+    <button type="button" class="btn" data-step>한 칸 옮기기</button>
+    <button type="button" class="btn btn--ghost" data-all>모두 옮기기</button>
+    <button type="button" class="btn btn--ghost" data-reset>처음으로</button>
+  </div>
+  <div class="meltsim__grid">
+    <div><p class="meltsim__cap">가로로 긴 표 books (3행 × 4열)</p><div class="table-wrap"><table data-wide-t></table></div></div>
+    <div><p class="meltsim__cap">세로로 긴 표 long <span data-shape></span></p><div class="table-wrap"><table data-long-t></table></div></div>
+  </div>
+  <p class="fb" data-say aria-live="polite"></p>
+</div>
+
+<style is:global>
+  .meltsim__code { margin: 0 0 8px; padding: 8px 10px; background: var(--code-bg, #222); color: #f3f4f6; border-radius: 6px; font-family: var(--mono, monospace); font-size: 0.85rem; white-space: pre-wrap; }
+  .meltsim__btns { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .meltsim__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; align-items: start; }
+  .meltsim__cap { margin: 0 0 4px; font-weight: 700; font-size: 0.9rem; }
+  .meltsim td, .meltsim th { text-align: center; font-variant-numeric: tabular-nums; }
+  .meltsim td.is-done { color: #bbb; }
+  .meltsim td.is-now, .meltsim tr.is-now td { background: #fff3c4; font-weight: 700; }
+  .meltsim .c-id { color: var(--teal, #1a7f86); } .meltsim .c-var { color: #8e44ad; } .meltsim .c-val { color: #c0392b; }
+</style>
+
+<script>
+  function setup(root) {
+    const $ = (s) => root.querySelector(s), Wd = JSON.parse(root.dataset.wide);
+    // melt 는 열(월)마다 위에서 아래로 행을 모은다: 3월의 1·2·3반, 4월의 1·2·3반 …
+    const order = []; Wd.cols.forEach((c, j) => Wd.rows.forEach((r, i) => order.push([i, j])));
+    let done = 0;
+    function draw() {
+      const now = done > 0 ? order[done - 1] : null, doneSet = new Set(order.slice(0, done).map(([i, j]) => i + ',' + j));
+      $('[data-wide-t]').innerHTML = `<thead><tr><th class="c-id">반</th>${Wd.cols.map((c) => `<th class="c-var">${c}</th>`).join('')}</tr></thead><tbody>${Wd.rows.map((r, i) => `<tr><td class="c-id">${r[0]}</td>${r.slice(1).map((v, j) => { const k = i + ',' + j, isNow = now && now[0] === i && now[1] === j; return `<td class="c-val ${isNow ? 'is-now' : doneSet.has(k) ? 'is-done' : ''}">${v}</td>`; }).join('')}</tr>`).join('')}</tbody>`;
+      $('[data-long-t]').innerHTML = `<thead><tr><th class="c-id">반</th><th class="c-var">월</th><th class="c-val">권수</th></tr></thead><tbody>${order.slice(0, done).map(([i, j], k) => `<tr class="${k === done - 1 ? 'is-now' : ''}"><td class="c-id">${Wd.rows[i][0]}</td><td class="c-var">${Wd.cols[j]}</td><td class="c-val">${Wd.rows[i][j + 1]}</td></tr>`).join('') || '<tr><td colspan="3">(아직 비어 있음)</td></tr>'}</tbody>`;
+      $('[data-shape]').textContent = `(${done}행 × 3열)`;
+      const n = order.length;
+      $('[data-say]').textContent = done === 0 ? '가로로 긴 표는 월이 열 이름에 들어 있어요. "한 칸 옮기기"를 눌러 보세요.'
+        : done < n ? `${Wd.rows[now[0]][0]}의 ${Wd.cols[now[1]]} 값 ${Wd.rows[now[0]][now[1] + 1]}이(가) 한 행이 되었어요. 열 이름이던 "${Wd.cols[now[1]]}"은 이제 '월' 열의 값이에요. id_vars로 정한 '반'은 행마다 그대로 따라와요.`
+        : `모두 옮겼어요. 반 3개 × 월 3개 = ${n}행이에요. 값은 하나도 바뀌지 않고 놓인 모양만 바뀌었어요. 세로로 긴 표는 월을 하나의 열로 다룰 수 있어서 그래프나 집계에 편해요.`;
+    }
+    $('[data-step]').addEventListener('click', () => { if (done < order.length) done++; draw(); });
+    $('[data-all]').addEventListener('click', () => { done = order.length; draw(); });
+    $('[data-reset]').addEventListener('click', () => { done = 0; draw(); });
+    draw();
+  }
+  document.querySelectorAll('[data-melt]').forEach(setup);
+</script>

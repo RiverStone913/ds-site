@@ -59,6 +59,7 @@ vlong.loc[(vlong['항목'] == '식료품') & (vlong['값'] > 20), '값'] = «Non
 vlong['값'] = vlong.groupby('항목')['값'].«transform»(lambda s: s.«interpolate»())
 print(vlong[(vlong['연도'] == 2013) & (vlong['항목'] == '총지수(2025=100)')])
 print(vlong[(vlong['연도'] == 2017) & (vlong['항목'] == '식료품')])`;
+import MeltSim from '../../../components/MeltSim.astro';
 ---
 <Lesson day={21} period={2} goals={goals}>
   <h2 id="open">생각 열기</h2>
@@ -73,7 +74,9 @@ print(vlong[(vlong['연도'] == 2017) & (vlong['항목'] == '식료품')])`;
     </Short>
   </Activity>
 
-  <h2 id="eda">2. 탐색적 데이터 분석</h2>
+  <MeltSim id="l21p2-melt" />
+
+<h2 id="eda">2. 탐색적 데이터 분석</h2>
   <Activity title="물가의 흐름과 품목별 차이" time="약 15분" kind="실습">
     <CodeBox title="총지수와 상승률 그래프" code={c2} />
     <Quiz q="두 그래프를 함께 보고 바르게 읽은 것은?" options={['2023년에는 상승률이 줄었으니 물가가 내렸다', '2023년에도 상승률이 0보다 크므로 물가는 계속 올랐다. 다만 오르는 빠르기가 2022년보다 느려졌다', '총지수가 오르면 상승률도 언제나 커진다']} answer={1}>

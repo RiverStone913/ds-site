@@ -14,6 +14,7 @@ const goals = [
   '최소 지지도와 최소 신뢰도로 규칙을 거르는 까닭을 말할 수 있다.',
   '큰 거래 데이터의 지표를 계산하고 향상도로 규칙의 의미를 해석할 수 있다.',
 ];
+import AprioriSim from '../../../components/AprioriSim.astro';
 ---
 <Lesson day={17} period={2} goals={goals}>
   <h2 id="open">생각 열기: 규칙이 몇 개나 될까?</h2>
@@ -31,7 +32,9 @@ const goals = [
     반대로 너무 높게 정하면 중요한 규칙까지 걸러져요. 데이터 크기와 목적에 맞게 값을 바꿔 가며 정해요.
   </Quiz>
 
-  <h2 id="big">매점 장바구니 300건</h2>
+  <AprioriSim id="l17p2-apriori" />
+
+<h2 id="big">매점 장바구니 300건</h2>
   <p>다음 시간에 쓸 매점 장바구니 데이터(가상, 300건)에서 센 결과예요.</p>
   <div class="table-wrap">
     <table>

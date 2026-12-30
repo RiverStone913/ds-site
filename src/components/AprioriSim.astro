@@ -1,0 +1,71 @@
+---
+// 아프리오리 가지치기 시뮬레이션(Ⅲ-03-1 2차시): 거래 10건(연습용, 문구점)에서 최소 지지도를 바꾸면
+// 한 개짜리 → 두 개짜리 → 세 개짜리 묶음으로 키워 가며 어떤 묶음이 살아남고, 어떤 묶음은 세어 보지도 않는지 본다.
+const { id = 'apriori', title = '시뮬레이션: 최소 지지도와 가지치기' } = Astro.props;
+const ITEMS = ['공책', '연필', '지우개', '자', '풀'];
+const TX = [
+  ['공책', '연필', '지우개'], ['공책', '연필'], ['연필', '지우개'], ['공책', '연필', '지우개', '자'], ['공책', '풀'],
+  ['연필', '지우개', '자'], ['공책', '연필', '지우개'], ['연필', '자'], ['공책', '지우개'], ['공책', '연필', '풀'],
+];
+---
+<div class="widget apriorisim" data-apriori={id} data-items={JSON.stringify(ITEMS)} data-tx={JSON.stringify(TX)}>
+  <p class="widget__q">{title}</p>
+  <details class="apriorisim__tx"><summary>거래 10건 보기</summary><ol data-tx-list></ol></details>
+  <label class="apriorisim__ctl">최소 지지도 <input type="range" min="0.1" max="0.7" step="0.1" value="0.3" data-min /> <b data-minv></b></label>
+  <div class="apriorisim__levels" data-levels></div>
+  <div class="table-wrap"><table><tbody>
+    <tr><th>실제로 센 묶음</th><td data-cnt></td></tr>
+    <tr><th>모든 묶음을 다 센다면</th><td>31개 (상품 5개로 만들 수 있는 묶음 모두)</td></tr>
+    <tr><th>빈발 항목 집합</th><td data-freq></td></tr>
+  </tbody></table></div>
+  <p class="apriorisim__key"><span class="k-ok">살아남음</span> <span class="k-no">세었지만 탈락</span> <span class="k-skip">세지 않음(가지치기)</span></p>
+  <p class="fb" data-say aria-live="polite"></p>
+</div>
+
+<style is:global>
+  .apriorisim__tx { margin-bottom: 8px; font-size: 0.88rem; }
+  .apriorisim__tx ol { columns: 2; margin: 4px 0; }
+  .apriorisim__ctl { display: block; margin-bottom: 8px; font-size: 0.92rem; }
+  .apriorisim__ctl input { width: 200px; vertical-align: middle; }
+  .apriorisim__levels { display: grid; gap: 6px; margin-bottom: 8px; }
+  .apriorisim__row { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 0.84rem; }
+  .apriorisim__row > b { width: 70px; }
+  .apriorisim__node, .apriorisim__key span { border-radius: 6px; padding: 3px 7px; border: 1px solid var(--line); }
+  .apriorisim .k-ok { background: #e6f5f3; border-color: var(--teal, #1a7f86); }
+  .apriorisim .k-no { background: #fde8e6; border-color: #e7a59d; }
+  .apriorisim .k-skip { background: #f4f4f4; color: #aaa; border-style: dashed; text-decoration: line-through; }
+  .apriorisim__key { font-size: 0.82rem; display: flex; gap: 6px; flex-wrap: wrap; }
+</style>
+
+<script>
+  function setup(root) {
+    const $ = (s) => root.querySelector(s), I = JSON.parse(root.dataset.items), TX = JSON.parse(root.dataset.tx).map((t) => new Set(t));
+    $('[data-tx-list]').innerHTML = TX.map((t) => `<li>${[...t].join(', ')}</li>`).join('');
+    const combos = (k) => { const out = []; const rec = (s, c) => { if (c.length === k) { out.push(c); return; } for (let i = s; i < I.length; i++) rec(i + 1, [...c, I[i]]); }; rec(0, []); return out; };
+    const sup = (c) => TX.filter((t) => c.every((x) => t.has(x))).length / TX.length;
+    const key = (c) => c.join('+');
+    function update() {
+      const min = +$('[data-min]').value; $('[data-minv]').textContent = min.toFixed(1) + ` (거래 10건 가운데 ${Math.round(min * 10)}건 이상)`;
+      const alive = new Set(); let counted = 0; const html = []; const freq = [];
+      for (let k = 1; k <= 3; k++) {
+        const row = combos(k).map((c) => {
+          const subsOk = k === 1 || combos(k - 1).filter((s) => s.every((x) => c.includes(x))).every((s) => alive.has(key(s)));
+          if (!subsOk) return `<span class="apriorisim__node k-skip" title="작은 묶음이 이미 탈락">{${c.join(', ')}}</span>`;
+          counted++; const s = sup(c), ok = s >= min - 1e-9;
+          if (ok) { alive.add(key(c)); freq.push(`{${c.join(', ')}}`); }
+          return `<span class="apriorisim__node ${ok ? 'k-ok' : 'k-no'}">{${c.join(', ')}} ${s.toFixed(1)}</span>`;
+        });
+        html.push(`<div class="apriorisim__row"><b>${k}개짜리</b>${row.join('')}</div>`);
+      }
+      $('[data-levels]').innerHTML = html.join('');
+      $('[data-cnt]').textContent = `${counted}개 (세 개짜리까지)`;
+      $('[data-freq]').textContent = freq.length ? `${freq.length}개` : '없음';
+      $('[data-say]').textContent = min <= 0.1 ? '최소 지지도가 아주 낮으면 거의 모든 묶음이 살아남아 세어야 할 것도, 나오는 규칙도 많아져요. 우연한 묶음까지 섞여요.'
+        : min >= 0.6 ? '최소 지지도가 너무 높으면 두 개짜리 묶음이 거의 남지 않아 쓸 만한 규칙까지 걸러져요.'
+        : `회색 칸은 그 안의 작은 묶음이 이미 탈락해서 세어 보지도 않은 묶음이에요. 31개를 모두 세는 대신 ${counted}개만 셌어요. 이것이 아프리오리 원리예요.`;
+    }
+    $('[data-min]').addEventListener('input', update);
+    update();
+  }
+  document.querySelectorAll('[data-apriori]').forEach(setup);
+</script>
